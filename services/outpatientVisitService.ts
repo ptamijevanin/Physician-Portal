@@ -102,6 +102,7 @@ export const outpatientVisitService = {
   async fetchForPhysician(physicianId: string, institutionId: string): Promise<OutpatientVisit[]> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    const sapClient = sapAuthService.getSapClient();
     if (!physicianId.trim() || !institutionId.trim()) {
       throw new Error('A physician and institution are required to load outpatient visits.');
     }
@@ -115,7 +116,7 @@ export const outpatientVisitService = {
       `Bwidt eq datetime'${escapeODataValue(bwidt)}'`,
     ].join(' and ');
     const response = await sapAuthService.fetchOData(
-      `PhysOPVisitSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisOPSet&$format=json&sap-client=${session.sapClient || '110'}`,
+      `PhysOPVisitSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisOPSet&$format=json&sap-client=${sapClient}`,
     );
 
     if (!response.ok) {

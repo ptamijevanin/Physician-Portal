@@ -72,6 +72,7 @@ export const patientDetailsService = {
   async fetchForPatient(institutionId: string, patientId: string): Promise<PatientDetails> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    const sapClient = sapAuthService.getSapClient();
     if (!institutionId.trim() || !patientId.trim()) {
       throw new Error('An institution and patient are required to load patient details.');
     }
@@ -81,7 +82,7 @@ export const patientDetailsService = {
       `Patnr eq '${escapeODataValue(patientId.trim())}'`,
     ].join(' and ');
     const response = await sapAuthService.fetchOData(
-      `PatDetailsSet?$filter=${encodeURIComponent(filter)}&$expand=patToAllergy,patToRiskFactor&$format=json&sap-client=${session.sapClient || '110'}`,
+      `PatDetailsSet?$filter=${encodeURIComponent(filter)}&$expand=patToAllergy,patToRiskFactor&$format=json&sap-client=${sapClient}`,
     );
 
     if (!response.ok) {

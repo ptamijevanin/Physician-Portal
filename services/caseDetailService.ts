@@ -127,7 +127,7 @@ const loadPatientCases = async (
     `Patnr eq '${escapeODataValue(patientId)}'`,
   ].join(' and ');
   const response = await sapAuthService.fetchOData(
-    `caseDetailsSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient || '110'}`,
+    `caseDetailsSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient}`,
   );
 
   if (!response.ok) {
@@ -157,7 +157,7 @@ const loadCaseDiagnoses = async (
     `Falnr='${escapeODataValue(caseNumber)}'`,
   ].join(',');
   const response = await sapAuthService.fetchOData(
-    `caseDetailsSet(${filter})/caseToDiagnosis?$format=json&sap-client=${sapClient || '110'}`,
+    `caseDetailsSet(${filter})/caseToDiagnosis?$format=json&sap-client=${sapClient}`,
   );
 
   if (!response.ok) {
@@ -186,11 +186,12 @@ export const caseDetailService = {
 
     const institution = institutionId.trim();
     const patient = patientId.trim();
-    const requestKey = JSON.stringify([session.sapClient, institution, patient]);
+    const sapClient = sapAuthService.getSapClient();
+    const requestKey = JSON.stringify([sapClient, institution, patient]);
     const existingRequest = inFlightRequests.get(requestKey);
     if (existingRequest) return existingRequest;
 
-    const request = loadPatientCases(institution, patient, session.sapClient || '110')
+    const request = loadPatientCases(institution, patient, sapClient)
       .finally(() => inFlightRequests.delete(requestKey));
     inFlightRequests.set(requestKey, request);
     return request;
@@ -206,11 +207,12 @@ export const caseDetailService = {
     const institution = institutionId.trim();
     const patient = patientId.trim();
     const caseId = caseNumber.trim();
-    const requestKey = JSON.stringify([session.sapClient, institution, patient, caseId]);
+    const sapClient = sapAuthService.getSapClient();
+    const requestKey = JSON.stringify([sapClient, institution, patient, caseId]);
     const existingRequest = inFlightDiagnosisRequests.get(requestKey);
     if (existingRequest) return existingRequest;
 
-    const request = loadCaseDiagnoses(institution, patient, caseId, session.sapClient || '110')
+    const request = loadCaseDiagnoses(institution, patient, caseId, sapClient)
       .finally(() => inFlightDiagnosisRequests.delete(requestKey));
     inFlightDiagnosisRequests.set(requestKey, request);
     return request;

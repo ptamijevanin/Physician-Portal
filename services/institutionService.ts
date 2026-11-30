@@ -34,6 +34,7 @@ export const institutionService = {
   async fetchForUser(userId: string): Promise<SapInstitution[]> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    const sapClient = sapAuthService.getSapClient();
 
     if (session.isDemo) {
       return [{ id: 'DEMO', name: 'Physician Portal Medical Center', details: [] }];
@@ -42,7 +43,7 @@ export const institutionService = {
     const escapedUserId = userId.replace(/'/g, "''").trim().toUpperCase();
     const filter = encodeURIComponent(`Userid eq '${escapedUserId}'`);
     const response = await sapAuthService.fetchOData(
-      `PhysInstListSet?$filter=${filter}&$format=json&sap-client=${session.sapClient || '110'}`,
+      `PhysInstListSet?$filter=${filter}&$format=json&sap-client=${sapClient}`,
     );
 
     if (!response.ok) {

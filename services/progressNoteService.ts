@@ -63,7 +63,7 @@ const loadProgressNotes = async (
     `PatientId eq '${escapeODataValue(patientId)}'`,
   ].join(' and ');
   const response = await sapAuthService.fetchOData(
-    `GetProgNoteSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient || '110'}`,
+    `GetProgNoteSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient}`,
   );
 
   if (!response.ok) {
@@ -90,11 +90,12 @@ export const progressNoteService = {
 
     const institution = institutionId.trim();
     const patient = patientId.trim();
-    const requestKey = JSON.stringify([session.sapClient, institution, patient]);
+    const sapClient = sapAuthService.getSapClient();
+    const requestKey = JSON.stringify([sapClient, institution, patient]);
     const existingRequest = inFlightRequests.get(requestKey);
     if (existingRequest) return existingRequest;
 
-    const request = loadProgressNotes(institution, patient, session.sapClient || '110')
+    const request = loadProgressNotes(institution, patient, sapClient)
       .finally(() => inFlightRequests.delete(requestKey));
     inFlightRequests.set(requestKey, request);
     return request;

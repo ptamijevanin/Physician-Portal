@@ -42,6 +42,12 @@ export const getRawODataEndpoint = (): string => {
   );
 };
 
+const getConfiguredSapClient = (): string => {
+  const sapClient = import.meta.env.VITE_SAP_CLIENT?.trim();
+  if (!sapClient) throw new Error('VITE_SAP_CLIENT must be configured.');
+  return sapClient;
+};
+
 /**
  * Normalizes URL to end with a trailing slash
  */
@@ -111,6 +117,10 @@ class SapAuthService {
       this.restoreSession();
     }
     return this.currentSession;
+  }
+
+  public getSapClient(): string {
+    return getConfiguredSapClient();
   }
 
   /**
@@ -277,7 +287,7 @@ class SapAuthService {
         csrfToken,
         endpoint: rawEndpoint,
         sapSystem,
-        sapClient: '110',
+        sapClient: this.getSapClient(),
         authenticatedAt: new Date().toISOString(),
         isDemo: false,
       };
@@ -318,7 +328,7 @@ class SapAuthService {
       basicAuthToken: 'Basic DEMO_TOKEN',
       endpoint: getRawODataEndpoint(),
       sapSystem: 'LED (Demo)',
-      sapClient: '110',
+      sapClient: this.getSapClient(),
       authenticatedAt: new Date().toISOString(),
       isDemo: true,
     };

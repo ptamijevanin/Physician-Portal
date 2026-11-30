@@ -53,7 +53,7 @@ const ProfileView: React.FC = () => {
   const { physician, specialties, isLoading, error, source, lastUpdated } = profileState;
 
   const session = sapAuthService.getSession();
-  const sapClient = session?.sapClient || '110';
+  const sapClient = sapAuthService.getSapClient();
   const sapSystem = session?.sapSystem || 'LED';
 
   return (

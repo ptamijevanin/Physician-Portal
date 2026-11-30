@@ -211,7 +211,7 @@ class PhysicianProfileService {
     this.notify();
 
     const baseEndpoint = getEffectiveODataEndpoint();
-    const sapClient = session.sapClient || '110';
+    const sapClient = sapAuthService.getSapClient();
     // Explicitly pass 'GET' so X-CSRF-Token is NEVER included in read-only entity queries.
     // SAP NetWeaver rejects GET requests that carry a token value with 403 CSRF validation failed.
     const authHeaders = sapAuthService.getAuthHeaders('GET');

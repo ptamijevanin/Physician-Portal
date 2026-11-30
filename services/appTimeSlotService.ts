@@ -109,6 +109,7 @@ export const appTimeSlotService = {
   ): Promise<AppTimeSlot[]> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    const sapClient = sapAuthService.getSapClient();
     if (!physicianId.trim() || !institutionId.trim()) {
       throw new Error('A physician and institution are required to load appointments.');
     }
@@ -132,7 +133,7 @@ export const appTimeSlotService = {
       `Tmndt le datetime'${escapeODataValue(endDate)}'`,
     ].join(' and ');
     const response = await sapAuthService.fetchOData(
-      `AppTimeSlotSet?$filter=${encodeURIComponent(filter)}&$expand=toPatDetailsSet&$format=json&sap-client=${session.sapClient || '110'}`,
+      `AppTimeSlotSet?$filter=${encodeURIComponent(filter)}&$expand=toPatDetailsSet&$format=json&sap-client=${sapClient}`,
     );
 
     if (!response.ok) {

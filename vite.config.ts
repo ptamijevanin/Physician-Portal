@@ -6,8 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const odataBaseUrl = env.VITE_SAP_ODATA_BASE_URL;
+  let sapTarget = env.VITE_SAP_TARGET;
 
-  let sapTarget = 'http://10.4.19.224:8005';
   try {
     sapTarget = new URL(odataBaseUrl).origin;
   } catch {
