@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Save, ShieldCheck, StickyNote, Clock, Building2, User } from 'lucide-react';
 import { OccupationalGroupCode, ProgressNoteEntry } from '../types';
+import { progressNoteService } from '../services/progressNoteService';
+import { sapAuthService } from '../services/sapAuthService';
 import ModulePageHeader from './ModulePageHeader';
 import WhisperTextArea from './WhisperTextArea';
 
@@ -27,10 +29,56 @@ const OCCUPATIONAL_GROUPS: Record<
 const noteFieldClass =
   'w-full min-h-[100px] px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-violet-500/10 focus:border-violet-400 text-sm font-medium text-slate-800 transition-all resize-none leading-relaxed';
 
-const ProgressNotes: React.FC<{ patientId: string; readOnly?: boolean }> = ({ readOnly }) => {
+const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOnly?: boolean }> = ({
+  patientId,
+  institutionId,
+  readOnly,
+}) => {
   const [note, setNote] = useState('');
   const [entries, setEntries] = useState<ProgressNoteEntry[]>([]);
   const [filterGroup, setFilterGroup] = useState<OccupationalGroupCode | 'ALL'>('ALL');
+  const [clinicalHistoryNotes, setClinicalHistoryNotes] = useState<string[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (!session || session.isDemo) {
+      setClinicalHistoryNotes([]);
+      setHistoryLoading(false);
+      setHistoryError(null);
+      return;
+    }
+
+    if (!institutionId.trim() || !patientId.trim()) {
+      setClinicalHistoryNotes([]);
+      setHistoryLoading(false);
+      setHistoryError('An institution and patient are required to load progress notes.');
+      return;
+    }
+
+    let active = true;
+    setClinicalHistoryNotes([]);
+    setHistoryLoading(true);
+    setHistoryError(null);
+
+    progressNoteService.fetchForPatient(institutionId, patientId)
+      .then((notes) => {
+        if (active) setClinicalHistoryNotes(notes);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setHistoryError(error instanceof Error
+            ? error.message
+            : 'Unable to load progress notes from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setHistoryLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [institutionId, patientId]);
 
   const currentUser = {
     name: 'Dr. Sarah Connor',
@@ -150,7 +198,7 @@ const ProgressNotes: React.FC<{ patientId: string; readOnly?: boolean }> = ({ re
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-medium text-slate-500 uppercase tracking-widest px-2.5 py-1 bg-slate-50 rounded-md border border-slate-100">
-              {filteredEntries.length} Entries
+              {filteredEntries.length + clinicalHistoryNotes.length} Entries
             </span>
             <select
               value={filterGroup}
@@ -168,8 +216,22 @@ const ProgressNotes: React.FC<{ patientId: string; readOnly?: boolean }> = ({ re
         </div>
 
         <div className="space-y-2 max-h-[520px] overflow-y-auto custom-scrollbar">
-          {filteredEntries.length > 0 ? (
-            filteredEntries.map((entry) => {
+          {historyLoading && (
+            <p role="status" className="text-xs font-medium text-slate-400">Loading clinical history from SAP...</p>
+          )}
+          {historyError && (
+            <p role="alert" className="text-xs font-medium text-rose-600">{historyError}</p>
+          )}
+          {clinicalHistoryNotes.map((historyNote, index) => (
+            <div
+              key={`sap-history-${index}`}
+              className="text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 border-l-violet-400"
+            >
+              <span className="text-[10px] font-medium text-violet-700 uppercase tracking-wider">SAP Clinical History</span>
+              <p className="text-slate-600 mt-1.5 leading-relaxed whitespace-pre-wrap">{historyNote}</p>
+            </div>
+          ))}
+          {filteredEntries.map((entry) => {
               const groupStyle = OCCUPATIONAL_GROUPS[entry.groupCode];
               return (
                 <div
@@ -200,8 +262,8 @@ const ProgressNotes: React.FC<{ patientId: string; readOnly?: boolean }> = ({ re
                   </div>
                 </div>
               );
-            })
-          ) : (
+            })}
+          {!historyLoading && !historyError && clinicalHistoryNotes.length === 0 && filteredEntries.length === 0 && (
             <p className="text-xs font-medium text-slate-400 italic">No clinical entries</p>
           )}
         </div>

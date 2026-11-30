@@ -153,10 +153,17 @@ const CaseHistorySelector: React.FC<CaseHistorySelectorProps> = ({
                         {patientCase.status}
                       </span>
                     </div>
-                    <div className="text-[9px] font-medium text-slate-500 uppercase tracking-wider mt-1 truncate">
-                      {patientCase.department} · {patientCase.admissionDate}
-                    </div>
-                    <div className="text-[10px] text-slate-600 mt-0.5 line-clamp-2">{patientCase.diagnosis}</div>
+                    {(patientCase.department || patientCase.admissionDate) && (
+                      <div className="text-[9px] font-medium text-slate-500 uppercase tracking-wider mt-1 truncate">
+                        {[
+                          patientCase.department && `${patientCase.department}`,
+                          patientCase.admissionDate && `${patientCase.admissionDate}`,
+                        ].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                    {patientCase.diagnosis && (
+                      <div className="text-[10px] text-slate-600 mt-0.5 line-clamp-2">{patientCase.diagnosis}</div>
+                    )}
                   </button>
                 </li>
               );

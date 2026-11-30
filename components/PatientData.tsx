@@ -45,20 +45,30 @@ import {
   resolveDocumentGroupId,
 } from '../utils/versionedClinicalDocuments';
 import PrivateNote from './PrivateNote';
-import { Patient, Encounter, Diagnosis, Medication, Order, Point, ClinicalOrder, ClinicalDocument } from '../types';
+import { Patient, PatientCaseSummary, Encounter, Diagnosis, Medication, Order, Point, ClinicalOrder, ClinicalDocument } from '../types';
 import { CLINICAL_DEPARTMENTS } from '../constants';
 import { getSmartDiagnosis, getSmartMedication, generatePatientHistorySummary } from '../services/geminiService';
+import { caseDetailService } from '../services/caseDetailService';
+import { SapInstitution, sapAuthService } from '../services/sapAuthService';
 import { applyCaseSnapshot, getCaseSnapshot, getDefaultCaseNumber, getPatientCases } from '../utils/patientCaseHistory';
 
 interface PatientDataProps {
   patient: Patient;
   selectedCaseNumber: string;
+  selectedInstitution: SapInstitution | null;
+  patientCases: PatientCaseSummary[];
   onBack: () => void;
 }
 
 type PatientModule = 'summary' | 'diagnosis' | 'pe' | 'documents' | 'medication' | 'clinical_orders' | 'orders' | 'lab_rad' | 'progress_notes' | 'private_note';
 
-const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, onBack }) => {
+const PatientData: React.FC<PatientDataProps> = ({
+  patient,
+  selectedCaseNumber,
+  selectedInstitution,
+  patientCases,
+  onBack,
+}) => {
   const [activeTab, setActiveTab] = useState<PatientModule>('summary');
   const [showAdmissionNote, setShowAdmissionNote] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -78,16 +88,32 @@ const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, 
     () => getCaseSnapshot(patient, resolvedCaseNumber),
     [patient, resolvedCaseNumber],
   );
-  const hasActiveCase = caseSnapshot.isActive;
-  const caseDetails = caseSnapshot.caseDetails;
   const selectedCaseSummary = useMemo(() => {
-    const cases = getPatientCases(patient);
-    return cases.find((c) => c.caseNumber === resolvedCaseNumber) || cases[0];
-  }, [patient, resolvedCaseNumber]);
+    return patientCases.find((c) => c.caseNumber === resolvedCaseNumber) || patientCases[0];
+  }, [patientCases, resolvedCaseNumber]);
+  const isLiveSapSession = !!sapAuthService.getSession() && !sapAuthService.getSession()?.isDemo;
+  const hasActiveCase = selectedCaseSummary
+    ? selectedCaseSummary.status === 'Active'
+    : isLiveSapSession
+      ? false
+      : caseSnapshot.isActive;
+  const caseDetails = selectedCaseSummary
+    ? {
+        caseNumber: selectedCaseSummary.caseNumber,
+        admissionDate: selectedCaseSummary.admissionDate,
+        deptOu: selectedCaseSummary.department,
+        attendingPhysician: selectedCaseSummary.physician,
+        wardBed: selectedCaseSummary.wardBed,
+      }
+    : isLiveSapSession
+      ? { caseNumber: resolvedCaseNumber, admissionDate: '', deptOu: '', attendingPhysician: '', wardBed: '' }
+      : caseSnapshot.caseDetails;
   const caseType = selectedCaseSummary?.caseType || 'Outpatient';
   const isInpatientCase = caseType === 'Inpatient';
 
   const [diagnoses, setDiagnoses] = useState<Diagnosis[]>(() => caseSnapshot.diagnoses);
+  const [diagnosesLoading, setDiagnosesLoading] = useState(false);
+  const [diagnosesError, setDiagnosesError] = useState<string | null>(null);
   const [medications, setMedications] = useState<Medication[]>(() => caseSnapshot.medications);
   const [orders, setOrders] = useState<Order[]>(() => caseSnapshot.orders);
   const [clinicalOrders, setClinicalOrders] = useState<ClinicalOrder[]>(() => caseSnapshot.clinicalOrders);
@@ -115,6 +141,53 @@ const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, 
     setSelectedXML(null);
     setActiveTab('summary');
   }, [patient.id, resolvedCaseNumber]);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (!session || session.isDemo) {
+      setDiagnosesLoading(false);
+      setDiagnosesError(null);
+      return;
+    }
+
+    if (!selectedInstitution || !patient.id || !resolvedCaseNumber || resolvedCaseNumber === 'N/A') {
+      setDiagnoses([]);
+      setDiagnosesLoading(false);
+      setDiagnosesError(selectedInstitution ? null : 'Select an institution to load case diagnoses.');
+      return;
+    }
+
+    let active = true;
+    setDiagnoses([]);
+    setDiagnosesLoading(true);
+    setDiagnosesError(null);
+
+    caseDetailService.fetchDiagnoses(selectedInstitution.id, patient.id, resolvedCaseNumber)
+      .then((descriptions) => {
+        if (!active) return;
+        setDiagnoses(descriptions.map((description, index) => ({
+          id: `${patient.id}-${resolvedCaseNumber}-sap-diagnosis-${index}`,
+          code: '',
+          description,
+          date: '',
+          status: 'Active',
+          type: 'Admitting',
+          markers: [],
+        })));
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDiagnosesError(error instanceof Error
+            ? error.message
+            : 'Unable to load case diagnoses from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setDiagnosesLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [selectedInstitution?.id, patient.id, resolvedCaseNumber]);
 
   const [vitals, setVitals] = useState([
     { description: 'Systolic Arterial Pressure', value: '120 mmHg' },
@@ -374,12 +447,20 @@ const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, 
         <SummaryView 
           patient={patient} 
           diagnoses={diagnoses}
+          diagnosesLoading={diagnosesLoading}
+          diagnosesError={diagnosesError}
           medications={medications}
           orders={orders}
           caseType={caseType}
         />
       );
-      case 'diagnosis': return <DiagnosisView diagnoses={diagnoses} onUpdate={setDiagnoses} readOnly={!hasActiveCase} />;
+      case 'diagnosis': return (
+        <>
+          {diagnosesLoading && <p role="status" className="text-sm text-slate-500">Loading case diagnoses from SAP...</p>}
+          {diagnosesError && <p role="alert" className="text-sm text-rose-700">{diagnosesError}</p>}
+          <DiagnosisView diagnoses={diagnoses} onUpdate={setDiagnoses} readOnly={!hasActiveCase} />
+        </>
+      );
       case 'pe': return <PhysicalExam points={points} onUpdate={setPoints} readOnly={!hasActiveCase} />;
       case 'documents': return (
         <DocumentsModule 
@@ -408,9 +489,25 @@ const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, 
       case 'clinical_orders': return <ClinicalOrders orders={clinicalOrders} onUpdate={setClinicalOrders} readOnly={!hasActiveCase} />;
       case 'orders': return <PhysicianOrders orders={orders} onUpdate={setOrders} readOnly={!hasActiveCase} />;
       case 'lab_rad': return <LabRadReportsModule patient={patient} caseDetails={caseDetails} />;
-      case 'progress_notes': return <ProgressNotes patientId={patient.id} readOnly={!hasActiveCase} />;
+      case 'progress_notes': return (
+        <ProgressNotes
+          patientId={patient.id}
+          institutionId={selectedInstitution?.id || ''}
+          readOnly={!hasActiveCase}
+        />
+      );
       case 'private_note': return <PrivateNote patientId={patient.id} />;
-      default: return <SummaryView patient={patient} diagnoses={diagnoses} medications={medications} orders={orders} caseType={caseType} />;
+      default: return (
+        <SummaryView
+          patient={patient}
+          diagnoses={diagnoses}
+          diagnosesLoading={diagnosesLoading}
+          diagnosesError={diagnosesError}
+          medications={medications}
+          orders={orders}
+          caseType={caseType}
+        />
+      );
     }
   };
 
@@ -669,6 +766,8 @@ const PatientData: React.FC<PatientDataProps> = ({ patient, selectedCaseNumber, 
 interface SummaryViewProps {
   patient: Patient;
   diagnoses: Diagnosis[];
+  diagnosesLoading: boolean;
+  diagnosesError: string | null;
   medications: Medication[];
   orders: Order[];
   caseType?: 'Inpatient' | 'Outpatient';
@@ -679,6 +778,8 @@ const SUMMARY_PREVIEW_COUNT = 3;
 const SummaryView: React.FC<SummaryViewProps> = ({
   patient,
   diagnoses,
+  diagnosesLoading,
+  diagnosesError,
   medications,
   orders,
   caseType = 'Outpatient',
@@ -815,7 +916,11 @@ const SummaryView: React.FC<SummaryViewProps> = ({
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Active Diagnoses</h4>
           </div>
           <div className="space-y-2">
-            {diagnoses.length > 0 ? (expanded.diagnoses ? diagnoses : diagnoses.slice(0, SUMMARY_PREVIEW_COUNT)).map((d) => (
+            {diagnosesLoading ? (
+              <p role="status" className="text-xs font-medium text-slate-400">Loading case diagnoses from SAP...</p>
+            ) : diagnosesError ? (
+              <p role="alert" className="text-xs font-medium text-rose-600">{diagnosesError}</p>
+            ) : diagnoses.length > 0 ? (expanded.diagnoses ? diagnoses : diagnoses.slice(0, SUMMARY_PREVIEW_COUNT)).map((d) => (
               <div key={d.id} className="flex items-center justify-between text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100">
                 <span className="text-slate-700">{d.code}</span>
                 <span className="text-slate-600 truncate ml-2 flex-1">{d.description}</span>

@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
-import { ViewType, Patient, Doctor, Encounter, InpatientCase } from './types';
+import { ViewType, Patient, PatientCaseSummary, Doctor, Encounter, InpatientCase } from './types';
 import { MOCK_PATIENTS, MOCK_DOCTORS, MOCK_INPATIENT_LIST, MOCK_ENCOUNTERS } from './constants';
 import { getDefaultCaseNumber, getPatientCases } from './utils/patientCaseHistory';
 import Layout from './components/Layout';
@@ -16,6 +16,7 @@ import { physicianProfileService } from './services/physicianProfileService';
 import { InpatientVisit, inpatientVisitService } from './services/inpatientVisitService';
 import { OutpatientVisit, outpatientVisitService } from './services/outpatientVisitService';
 import { patientDetailsService } from './services/patientDetailsService';
+import { caseDetailService } from './services/caseDetailService';
 import InstitutionSelectorModal from './components/InstitutionSelectorModal';
 import { Calendar, List, Info, ChevronRight, Activity, MapPin, Clock, Award, BookOpen, User, UserPlus, Search, Stethoscope, Mail, Phone, ExternalLink, HeartPulse, Settings, Bed, Filter, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 
@@ -96,6 +97,13 @@ const App: React.FC = () => {
   const [patientFilter, setPatientFilter] = useState<'All' | 'Inpatient' | 'Outpatient'>('All');
   const [patientDetailsLoading, setPatientDetailsLoading] = useState(false);
   const [patientDetailsError, setPatientDetailsError] = useState<string | null>(null);
+  const [patientCaseHistory, setPatientCaseHistory] = useState<{
+    patientId: string;
+    institutionId: string;
+    cases: PatientCaseSummary[];
+  } | null>(null);
+  const [patientCaseHistoryLoading, setPatientCaseHistoryLoading] = useState(false);
+  const [patientCaseHistoryError, setPatientCaseHistoryError] = useState<string | null>(null);
 
   useEffect(() => physicianProfileService.subscribe(setProfileState), []);
 
@@ -143,6 +151,72 @@ const App: React.FC = () => {
       })
       .finally(() => {
         if (active) setPatientDetailsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [activeView, selectedPatient?.id, selectedInstitution?.id]);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (
+      activeView !== ViewType.PATIENT_DATA ||
+      !selectedPatient ||
+      !session ||
+      session.isDemo
+    ) {
+      setPatientCaseHistoryLoading(false);
+      setPatientCaseHistoryError(null);
+      return;
+    }
+
+    if (!selectedInstitution) {
+      setPatientCaseHistoryLoading(false);
+      setPatientCaseHistoryError('Select an institution to load patient case history.');
+      return;
+    }
+
+    let active = true;
+    const patient = selectedPatient;
+    const institutionId = selectedInstitution.id;
+    setPatientCaseHistoryLoading(true);
+    setPatientCaseHistoryError(null);
+
+    caseDetailService.fetchForPatient(institutionId, patient.id)
+      .then((records) => {
+        if (!active) return;
+        const existingCases = getPatientCases(patient);
+        const cases: PatientCaseSummary[] = records.map((record) => {
+          const existing = existingCases.find((item) => item.caseNumber === record.caseNumber);
+          return {
+            caseNumber: record.caseNumber,
+            caseType: record.caseType || existing?.caseType || patient.caseType || 'Outpatient',
+            department: record.department ?? existing?.department ?? '',
+            admissionDate: record.admissionDate ?? existing?.admissionDate ?? '',
+            visitDateTime: record.visitDateTime ?? existing?.visitDateTime,
+            status: record.status || existing?.status || (record.caseNumber === patient.caseNumber ? 'Active' : 'Closed'),
+            diagnosis: '',
+            physician: record.physician ?? existing?.physician ?? '',
+            wardBed: record.wardBed ?? existing?.wardBed ?? '',
+          };
+        });
+
+        setPatientCaseHistory({ patientId: patient.id, institutionId, cases });
+        setSelectedCaseNumber((current) => {
+          if (cases.some((patientCase) => patientCase.caseNumber === current)) return current;
+          return cases.find((patientCase) => patientCase.caseNumber === patient.caseNumber)?.caseNumber
+            || cases[0]?.caseNumber
+            || current;
+        });
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPatientCaseHistoryError(error instanceof Error
+            ? error.message
+            : 'Unable to load patient case history from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setPatientCaseHistoryLoading(false);
       });
 
     return () => { active = false; };
@@ -261,9 +335,23 @@ const App: React.FC = () => {
 
   const handlePatientSelection = (patient: Patient) => { 
     setPreviousView(activeView);
+    setSelectedCaseNumber(getDefaultCaseNumber(patient));
     setSelectedPatient(patient); 
     setActiveView(ViewType.PATIENT_DATA); 
   };
+
+  const handleLayoutPatientSelection = (patient: Patient) => {
+    setSelectedCaseNumber(getDefaultCaseNumber(patient));
+    setSelectedPatient(patient);
+  };
+
+  const localPatientCases = selectedPatient ? getPatientCases(selectedPatient) : [];
+  const hasLoadedPatientCaseHistory = !!selectedPatient &&
+    patientCaseHistory?.patientId === selectedPatient.id &&
+    patientCaseHistory.institutionId === selectedInstitution?.id;
+  const patientCases = hasLoadedPatientCaseHistory
+    ? patientCaseHistory.cases
+    : localPatientCases;
 
   const renderContent = () => {
     switch (activeView) {
@@ -280,9 +368,21 @@ const App: React.FC = () => {
               {patientDetailsError}
             </div>
           )}
+          {patientCaseHistoryLoading && (
+            <p role="status" className="px-4 py-2 text-sm text-slate-500">
+              Loading case history from SAP...
+            </p>
+          )}
+          {patientCaseHistoryError && (
+            <div role="alert" className="mx-4 my-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {patientCaseHistoryError}
+            </div>
+          )}
           <PatientData
             patient={selectedPatient}
             selectedCaseNumber={selectedCaseNumber}
+            selectedInstitution={selectedInstitution}
+            patientCases={patientCases}
             onBack={() => setActiveView(previousView)}
           />
         </>
@@ -499,12 +599,12 @@ const App: React.FC = () => {
         activeView={activeView}
         setView={setActiveView}
         selectedPatient={selectedPatient}
-        setSelectedPatient={setSelectedPatient}
+        setSelectedPatient={handleLayoutPatientSelection}
         patients={MOCK_PATIENTS}
         onLogout={handleLogout}
         selectedCaseNumber={selectedCaseNumber}
         onCaseChange={setSelectedCaseNumber}
-        patientCases={selectedPatient ? getPatientCases(selectedPatient) : []}
+        patientCases={patientCases}
         currentUser={currentUser}
         selectedInstitution={selectedInstitution}
         onChangeInstitution={openInstitutionSelector}
