@@ -15,6 +15,7 @@ import { institutionService } from './services/institutionService';
 import { physicianProfileService } from './services/physicianProfileService';
 import { InpatientVisit, inpatientVisitService } from './services/inpatientVisitService';
 import { OutpatientVisit, outpatientVisitService } from './services/outpatientVisitService';
+import { patientDetailsService } from './services/patientDetailsService';
 import InstitutionSelectorModal from './components/InstitutionSelectorModal';
 import { Calendar, List, Info, ChevronRight, Activity, MapPin, Clock, Award, BookOpen, User, UserPlus, Search, Stethoscope, Mail, Phone, ExternalLink, HeartPulse, Settings, Bed, Filter, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
 
@@ -47,6 +48,7 @@ const normalizeGender = (gender: string): Patient['gender'] => {
 
 const createVisitPatient = (
   visit: InpatientVisit | OutpatientVisit,
+  attendingPhysician?: string,
 ): Patient => ({
   id: visit.patientId,
   name: visit.patientName || visit.patientId,
@@ -55,6 +57,12 @@ const createVisitPatient = (
   bloodType: 'N/A',
   allergies: [],
   riskFactors: [],
+  caseType: 'admissionDate' in visit ? 'Inpatient' : 'Outpatient',
+  caseDepartment: 'dateTime' in visit ? visit.department : undefined,
+  ward: 'admissionDate' in visit ? visit.ward : undefined,
+  room: 'admissionDate' in visit ? visit.room : undefined,
+  bed: 'admissionDate' in visit ? visit.bed : undefined,
+  attendingPhysician: 'admissionDate' in visit ? attendingPhysician : undefined,
   lastVisit: 'admissionDate' in visit ? visit.admissionDate : visit.dateTime,
   caseNumber: visit.caseNumber,
   age: Number.parseInt(visit.age, 10) || undefined,
@@ -86,6 +94,8 @@ const App: React.FC = () => {
   const [activePatientsLoading, setActivePatientsLoading] = useState(false);
   const [activePatientsErrors, setActivePatientsErrors] = useState<string[]>([]);
   const [patientFilter, setPatientFilter] = useState<'All' | 'Inpatient' | 'Outpatient'>('All');
+  const [patientDetailsLoading, setPatientDetailsLoading] = useState(false);
+  const [patientDetailsError, setPatientDetailsError] = useState<string | null>(null);
 
   useEffect(() => physicianProfileService.subscribe(setProfileState), []);
 
@@ -96,6 +106,47 @@ const App: React.FC = () => {
       setSelectedCaseNumber('');
     }
   }, [selectedPatient?.id, selectedPatient?.caseNumber]);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (
+      activeView !== ViewType.PATIENT_DATA ||
+      !selectedPatient ||
+      !session ||
+      session.isDemo ||
+      !selectedInstitution
+    ) {
+      setPatientDetailsLoading(false);
+      setPatientDetailsError(null);
+      return;
+    }
+
+    let active = true;
+    const patientId = selectedPatient.id;
+    setPatientDetailsLoading(true);
+    setPatientDetailsError(null);
+
+    patientDetailsService.fetchForPatient(selectedInstitution.id, patientId)
+      .then((details) => {
+        if (active) {
+          setSelectedPatient((current) => (
+            current?.id === patientId ? { ...current, ...details } : current
+          ));
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPatientDetailsError(error instanceof Error
+            ? error.message
+            : 'Unable to load patient allergies and risk factors.');
+        }
+      })
+      .finally(() => {
+        if (active) setPatientDetailsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [activeView, selectedPatient?.id, selectedInstitution?.id]);
 
   useEffect(() => {
     const session = sapAuthService.getSession();
@@ -218,11 +269,23 @@ const App: React.FC = () => {
     switch (activeView) {
       case ViewType.DASHBOARD: return <Dashboard setView={setActiveView} onPatientSelect={handlePatientSelection} selectedInstitution={selectedInstitution} />;
       case ViewType.PATIENT_DATA: return selectedPatient ? (
-        <PatientData
-          patient={selectedPatient}
-          selectedCaseNumber={selectedCaseNumber}
-          onBack={() => setActiveView(previousView)}
-        />
+        <>
+          {patientDetailsLoading && (
+            <p role="status" className="px-4 py-2 text-sm text-slate-500">
+              Loading allergies and risk factors from SAP...
+            </p>
+          )}
+          {patientDetailsError && (
+            <div role="alert" className="mx-4 my-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+              {patientDetailsError}
+            </div>
+          )}
+          <PatientData
+            patient={selectedPatient}
+            selectedCaseNumber={selectedCaseNumber}
+            onBack={() => setActiveView(previousView)}
+          />
+        </>
       ) : null;
       case ViewType.AGENDA: return <AgendaView onPatientSelect={handlePatientSelection} selectedInstitution={selectedInstitution} />;
       case ViewType.DOCTORS: return <DoctorsView doctors={MOCK_DOCTORS} />;
@@ -233,7 +296,7 @@ const App: React.FC = () => {
         const activePatients: ActivePatientRecord[] = isLiveSapSession
           ? [
               ...inpatientVisits.map((visit) => ({
-                ...createVisitPatient(visit),
+                ...createVisitPatient(visit, profileState.physician?.fullName),
                 recordId: visit.id,
                 caseNumber: visit.caseNumber,
                 caseType: 'Inpatient' as const,
@@ -247,7 +310,7 @@ const App: React.FC = () => {
                 displayAge: visit.age ? `${visit.age}Y` : undefined,
               })),
               ...outpatientVisits.map((visit) => ({
-                ...createVisitPatient(visit),
+                ...createVisitPatient(visit, profileState.physician?.fullName),
                 recordId: visit.id,
                 caseNumber: visit.caseNumber,
                 caseType: 'Outpatient' as const,

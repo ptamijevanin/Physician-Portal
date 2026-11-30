@@ -14,6 +14,8 @@ import {
 
 const snapshotKey = (patientId: string, caseNumber: string) => `${patientId}__${caseNumber}`;
 
+const getVisitDate = (dateTime: string): string => dateTime.split('•')[0].trim();
+
 const buildSummaryFromInpatient = (inpatient: (typeof MOCK_INPATIENT_LIST)[number]): PatientCaseSummary => ({
   caseNumber: inpatient.id,
   caseType: 'Inpatient',
@@ -54,6 +56,11 @@ const buildSyntheticHistoricalCase = (patient: Patient): PatientCaseSummary => {
 
 export const getPatientCases = (patient: Patient): PatientCaseSummary[] => {
   const caseMap = new Map<string, PatientCaseSummary>();
+  const inpatientLocation = [
+    patient.ward,
+    patient.bed,
+    patient.room,
+  ].filter(Boolean).join(' / ');
 
   const markActive = (caseNumber: string) => {
     const existing = caseMap.get(caseNumber);
@@ -94,16 +101,35 @@ export const getPatientCases = (patient: Patient): PatientCaseSummary[] => {
   });
 
   if (patient.caseNumber && !caseMap.has(patient.caseNumber)) {
+    const caseType = patient.caseType || 'Outpatient';
     caseMap.set(patient.caseNumber, {
       caseNumber: patient.caseNumber,
-      caseType: 'Outpatient',
-      department: 'Cardiology',
-      admissionDate: patient.lastVisit || '2024-01-01',
+      caseType,
+      department: caseType === 'Inpatient' ? 'Inpatient' : patient.caseDepartment ?? '',
+      admissionDate: getVisitDate(patient.lastVisit) || '2024-01-01',
+      visitDateTime: caseType === 'Outpatient' ? patient.lastVisit : undefined,
       status: 'Active',
       diagnosis: 'Active clinical case',
-      physician: 'Dr. Sarah Connor',
-      wardBed: 'Outpatient',
+      physician: patient.attendingPhysician || 'Dr. Sarah Connor',
+      wardBed: caseType === 'Inpatient' ? inpatientLocation || 'Inpatient' : 'Outpatient',
     });
+  }
+
+  if (patient.caseNumber && patient.caseType) {
+    const selectedCase = caseMap.get(patient.caseNumber);
+    if (selectedCase) {
+      caseMap.set(patient.caseNumber, {
+        ...selectedCase,
+        caseType: patient.caseType,
+        department: patient.caseDepartment ?? selectedCase.department,
+        admissionDate: getVisitDate(patient.lastVisit) || selectedCase.admissionDate,
+        visitDateTime: patient.caseType === 'Outpatient'
+          ? patient.lastVisit
+          : selectedCase.visitDateTime,
+        wardBed: inpatientLocation || selectedCase.wardBed,
+        physician: patient.attendingPhysician || selectedCase.physician,
+      });
+    }
   }
 
   if (patient.caseNumber) {

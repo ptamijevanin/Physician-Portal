@@ -36,6 +36,25 @@ const getField = (record: Record<string, unknown>, field: string): string => {
   return value === null || value === undefined ? '' : String(value).trim();
 };
 
+const getExpandedRecords = (record: Record<string, unknown>, relation: string): Array<Record<string, unknown>> => {
+  const relationKey = Object.keys(record).find((candidate) => candidate.toLowerCase() === relation.toLowerCase());
+  const expanded = relationKey ? record[relationKey] : undefined;
+  if (!expanded || typeof expanded !== 'object') return [];
+
+  if (Array.isArray(expanded)) {
+    return expanded.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  }
+
+  const expandedRecord = expanded as Record<string, unknown>;
+  const resultsKey = Object.keys(expandedRecord).find((candidate) => candidate.toLowerCase() === 'results');
+  const results = resultsKey ? expandedRecord[resultsKey] : undefined;
+  if (Array.isArray(results)) {
+    return results.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  }
+
+  return [expandedRecord];
+};
+
 const formatSapDate = (value: string): string => {
   if (!value) return '';
 
@@ -96,7 +115,7 @@ export const inpatientVisitService = {
       `Einri eq '${escapeODataValue(institutionId.trim())}'`,
     ].join(' and ');
     const response = await sapAuthService.fetchOData(
-      `PhysIPVistSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${session.sapClient || '110'}`,
+      `PhysIPVistSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisSet&$format=json&sap-client=${session.sapClient || '110'}`,
     );
 
     if (!response.ok) {
@@ -113,6 +132,10 @@ export const inpatientVisitService = {
       const patientId = getField(record, 'Patnr');
       const admissionDate = formatSapDate(getField(record, 'Admissiondate'));
       const admissionTime = formatSapTime(getField(record, 'Admissiontime'));
+      const diagnosis = getExpandedRecords(record, 'toDiagnosisSet')
+        .map((item) => getField(item, 'DiagDesc'))
+        .filter(Boolean)
+        .join(', ');
 
       return {
         id: `${caseNumber}-${patientId}-${admissionDate}-${admissionTime}-${index}`,
@@ -125,7 +148,7 @@ export const inpatientVisitService = {
         ward: getField(record, 'Ward'),
         room: getField(record, 'Room'),
         bed: getField(record, 'Bed'),
-        diagnosis: getField(record, 'OrgDesc'),
+        diagnosis,
         admissionDate,
         admissionTime,
       };

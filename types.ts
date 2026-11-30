@@ -9,7 +9,13 @@ export interface Patient {
   riskFactors: string[];
   lastVisit: string;
   caseNumber?: string;
+  caseType?: 'Inpatient' | 'Outpatient';
+  caseDepartment?: string;
   age?: number;
+  ward?: string;
+  room?: string;
+  bed?: string;
+  attendingPhysician?: string;
   insurance?: string;
   patientClass?: string;
   lifestyleHabits?: {
@@ -210,6 +216,7 @@ export interface PatientCaseSummary {
   caseType: 'Inpatient' | 'Outpatient';
   department: string;
   admissionDate: string;
+  visitDateTime?: string;
   status: 'Active' | 'Closed';
   diagnosis: string;
   physician: string;

@@ -11,6 +11,7 @@ export interface OutpatientVisit {
   age: string;
   status: string;
   diagnosis: string;
+  department: string;
 }
 
 const getRecordList = (payload: unknown): Array<Record<string, unknown>> => {
@@ -31,6 +32,25 @@ const getField = (record: Record<string, unknown>, field: string): string => {
   const key = Object.keys(record).find((candidate) => candidate.toLowerCase() === field.toLowerCase());
   const value = key ? record[key] : undefined;
   return value === null || value === undefined ? '' : String(value).trim();
+};
+
+const getExpandedRecords = (record: Record<string, unknown>, relation: string): Array<Record<string, unknown>> => {
+  const relationKey = Object.keys(record).find((candidate) => candidate.toLowerCase() === relation.toLowerCase());
+  const expanded = relationKey ? record[relationKey] : undefined;
+  if (!expanded || typeof expanded !== 'object') return [];
+
+  if (Array.isArray(expanded)) {
+    return expanded.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  }
+
+  const expandedRecord = expanded as Record<string, unknown>;
+  const resultsKey = Object.keys(expandedRecord).find((candidate) => candidate.toLowerCase() === 'results');
+  const results = resultsKey ? expandedRecord[resultsKey] : undefined;
+  if (Array.isArray(results)) {
+    return results.filter((item): item is Record<string, unknown> => !!item && typeof item === 'object');
+  }
+
+  return [expandedRecord];
 };
 
 const formatSapDate = (value: string): string => {
@@ -95,7 +115,7 @@ export const outpatientVisitService = {
       `Bwidt eq datetime'${escapeODataValue(bwidt)}'`,
     ].join(' and ');
     const response = await sapAuthService.fetchOData(
-      `PhysOPVisitSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${session.sapClient || '110'}`,
+      `PhysOPVisitSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisOPSet&$format=json&sap-client=${session.sapClient || '110'}`,
     );
 
     if (!response.ok) {
@@ -112,6 +132,10 @@ export const outpatientVisitService = {
       const patientId = getField(record, 'Patnr');
       const date = formatSapDate(getField(record, 'Bwidt'));
       const time = formatSapTime(getField(record, 'Bwizt'));
+      const diagnosis = getExpandedRecords(record, 'toDiagnosisOPSet')
+        .map((item) => getField(item, 'DiagDesc'))
+        .filter(Boolean)
+        .join(', ');
 
       return {
         id: `${caseNumber}-${patientId}-${date}-${time}-${index}`,
@@ -123,7 +147,8 @@ export const outpatientVisitService = {
         patientGender: getField(record, 'Gender'),
         age: getField(record, 'Age'),
         status: getField(record, 'Statutext'),
-        diagnosis: getField(record, 'OrgDesc'),
+        diagnosis,
+        department: getField(record, 'TreatOu'),
       };
     });
   },

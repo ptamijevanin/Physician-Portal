@@ -333,9 +333,45 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
     };
   }, [todayStr, time, outpatientVisits.length, inpatientVisits.length, upcomingAppointments.length]);
 
-  const handlePatientClick = (patientId: string) => {
+  const handlePatientClick = (
+    patientId: string,
+    caseNumber?: string,
+    clickedVisit?: InpatientVisit | OutpatientVisit,
+  ) => {
     // Disable navigation for No Show and Upcoming Appointments as requested
     if (activeTab === 'noshow' || activeTab === 'today') return;
+
+    const visit = clickedVisit || (activeTab === 'inpatient'
+      ? inpatientVisits.find((item) => item.patientId === patientId && (!caseNumber || item.caseNumber === caseNumber))
+      : activeTab === 'outpatient'
+        ? outpatientVisits.find((item) => item.patientId === patientId && (!caseNumber || item.caseNumber === caseNumber))
+        : undefined);
+
+    if (visit) {
+      const gender = visit.patientGender.trim().toLowerCase();
+      const demoPatient = sapAuthService.getSession()?.isDemo
+        ? MOCK_PATIENTS.find((patient) => patient.id === visit.patientId)
+        : undefined;
+      onPatientSelect({
+        id: visit.patientId,
+        name: visit.patientName || visit.patientId,
+        dob: visit.patientDob,
+        gender: gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Other',
+        caseType: 'admissionDate' in visit ? 'Inpatient' : 'Outpatient',
+        caseDepartment: 'dateTime' in visit ? visit.department : undefined,
+        ward: 'admissionDate' in visit ? visit.ward : undefined,
+        room: 'admissionDate' in visit ? visit.room : undefined,
+        bed: 'admissionDate' in visit ? visit.bed : undefined,
+        attendingPhysician: 'admissionDate' in visit ? profileState.physician?.fullName : undefined,
+        bloodType: demoPatient?.bloodType || 'N/A',
+        allergies: demoPatient?.allergies || [],
+        riskFactors: demoPatient?.riskFactors || [],
+        lastVisit: 'admissionDate' in visit ? visit.admissionDate : visit.dateTime,
+        caseNumber: visit.caseNumber,
+        age: Number.parseInt(visit.age, 10) || undefined,
+      });
+      return;
+    }
 
     const patient = MOCK_PATIENTS.find(p => p.id === patientId);
     if (patient) {
@@ -343,7 +379,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
         const booking = CALENDAR_DATA.find(c => c.patientId === patientId && c.date === todayStr);
         onPatientSelect({
             ...patient,
-            caseNumber: booking?.caseNumber || patient.caseNumber
+            caseNumber: caseNumber || booking?.caseNumber || patient.caseNumber,
+            caseType: activeTab === 'inpatient' ? 'Inpatient' : 'Outpatient',
         });
     } else {
         const calEntry = CALENDAR_DATA.find(c => c.patientId === patientId);
@@ -353,7 +390,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                 name: calEntry.patientName,
                 dob: calEntry.patientDob,
                 gender: (calEntry.patientGender as any) || 'Other',
-                caseNumber: calEntry.caseNumber,
+                caseNumber: caseNumber || calEntry.caseNumber,
+                caseType: activeTab === 'inpatient' ? 'Inpatient' : 'Outpatient',
                 bloodType: 'N/A',
                 allergies: [],
                 riskFactors: [],
@@ -433,7 +471,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           <button
             key={apt.id}
             type="button"
-            onClick={() => handlePatientClick(apt.patientId)}
+            onClick={() => handlePatientClick(
+              apt.patientId,
+              apt.caseNumber,
+              apt.isSapVisit ? apt : undefined,
+            )}
             disabled={isReadOnly}
             className={`w-full text-left p-4 transition-colors ${
               isReadOnly ? 'cursor-default' : 'hover:bg-slate-50 active:bg-slate-100'
@@ -502,9 +544,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                 data.map((apt) => {
                   const ageLabel = formatAgeLabel(apt.isSapVisit ? apt.age : calculateAge(apt.patientDob));
                   return (
-                  <tr 
-                    key={apt.id} 
-                    onClick={() => handlePatientClick(apt.patientId)} 
+                  <tr
+                    key={apt.id}
+                    onClick={() => handlePatientClick(
+                      apt.patientId,
+                      apt.caseNumber,
+                      apt.isSapVisit ? apt : undefined,
+                    )}
                     className={`transition-all group ${activeTab === 'noshow' || activeTab === 'today' ? 'cursor-default' : 'hover:bg-slate-50/50 cursor-pointer'}`}
                   >
                     <td className="px-6 py-3 whitespace-nowrap">
@@ -565,7 +611,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
       <div className="divide-y divide-slate-50">
         {data.length > 0 ? (
           data.map((apt) => (
-            <div key={apt.id} onClick={() => handlePatientClick(apt.patientId)} className={`px-6 py-2.5 flex items-center justify-between transition-all group ${activeTab === 'noshow' || activeTab === 'today' ? 'cursor-default' : 'hover:bg-slate-50/50 cursor-pointer'}`}>
+            <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`px-6 py-2.5 flex items-center justify-between transition-all group ${activeTab === 'noshow' || activeTab === 'today' ? 'cursor-default' : 'hover:bg-slate-50/50 cursor-pointer'}`}>
               <div className="flex items-center gap-4">
                 <div className="flex items-center gap-3 min-w-[80px]">
                   <Clock size={12} className="text-slate-300" />
@@ -616,7 +662,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
     return (
       <div className="p-4 sm:p-6 space-y-4">
         {sorted.map((apt, i) => (
-          <div key={apt.id} onClick={() => handlePatientClick(apt.patientId)} className={`relative flex gap-3 sm:gap-6 group ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default' : 'cursor-pointer'}`}>
+          <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`relative flex gap-3 sm:gap-6 group ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default' : 'cursor-pointer'}`}>
              <div className="w-14 sm:w-20 text-right pt-1 shrink-0">
                 <span className="text-[10px] font-semibold text-blue-500 uppercase tracking-widest">{apt.time}</span>
              </div>
@@ -650,7 +696,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
   const renderDetailView = (data: any[]) => (
     <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {data.length > 0 ? data.map(apt => (
-        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId)} className={`bg-white p-5 rounded-xl border transition-all group flex flex-col shadow-sm ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default border-slate-200' : 'hover:border-blue-400 cursor-pointer border-slate-200'}`}>
+        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`bg-white p-5 rounded-xl border transition-all group flex flex-col shadow-sm ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default border-slate-200' : 'hover:border-blue-400 cursor-pointer border-slate-200'}`}>
            <div className="flex justify-between items-start mb-3">
               <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>{apt.status}</span>
               <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-widest">{apt.patientId}</span>
@@ -689,7 +735,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
         <button
           key={item.id}
           type="button"
-          onClick={() => handlePatientClick(item.patientId)}
+          onClick={() => handlePatientClick(item.patientId, item.caseNumber, item)}
           className="w-full text-left p-4 hover:bg-slate-50 active:bg-slate-100 transition-colors"
         >
           <div className="font-semibold text-slate-800 text-sm">{item.patientName}</div>
@@ -889,10 +935,19 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                       </thead>
                       <tbody className="divide-y divide-slate-50">
                       {displayedInpatientVisits.length > 0 ? displayedInpatientVisits.map((item) => (
-                          <tr key={item.id} onClick={() => handlePatientClick(item.patientId)} className="hover:bg-slate-50/80 transition-colors group cursor-pointer">
+                          <tr key={item.id} onClick={() => handlePatientClick(item.patientId, item.caseNumber, item)} className="hover:bg-slate-50/80 transition-colors group cursor-pointer">
                           <td className="px-8 py-5">
                               <div>
-                                <div className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">{item.patientName}</div>
+                                <button
+                                  type="button"
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    handlePatientClick(item.patientId, item.caseNumber, item);
+                                  }}
+                                  className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors text-left"
+                                >
+                                  {item.patientName}
+                                </button>
                                 <div className="text-[10px] text-slate-400 font-medium uppercase tracking-widest mt-1 flex items-center gap-2">
                                     <span className="text-slate-500 font-semibold">{item.patientId}</span>
                                     {formatAgeLabel(item.age) && <><span>•</span><span>Age: {formatAgeLabel(item.age)}</span></>}

@@ -68,6 +68,12 @@ const formatDisplayDate = (dateValue: string) => {
   return `${day}.${month}.${year}`;
 };
 
+const formatDisplayDateTime = (dateTimeValue: string) => {
+  const [date, time] = dateTimeValue.split('•').map((part) => part.trim());
+  const formattedDate = formatDisplayDate(date);
+  return time ? `${formattedDate} • ${time}` : formattedDate;
+};
+
 const calculateLengthOfStay = (admissionDate: string) => {
   if (!admissionDate) return 'N/A';
   const normalized = admissionDate.includes('.')
@@ -347,7 +353,7 @@ const Layout: React.FC<LayoutProps> = ({
                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
                     <span>{selectedPatient.gender}</span>
                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
-                    <span>{calculateAge(selectedPatient.dob)}Y</span>
+                    <span>{selectedPatient.age ?? calculateAge(selectedPatient.dob)}Y</span>
                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
                     <span>DOB: {selectedPatient.dob}</span>
                   </div>
@@ -501,7 +507,9 @@ const Layout: React.FC<LayoutProps> = ({
                       <Clock size={12} className="text-blue-600 shrink-0" />
                       <div className="min-w-0">
                         <p className="text-[8px] font-bold text-blue-500 uppercase tracking-widest">Visit Date</p>
-                        <p className="text-[11px] font-semibold text-slate-800">{formatDisplayDate(selectedCase.admissionDate)}</p>
+                        <p className="text-[11px] font-semibold text-slate-800">
+                          {formatDisplayDateTime(selectedCase.visitDateTime || selectedCase.admissionDate)}
+                        </p>
                       </div>
                     </div>
                     <span className="hidden sm:block w-px h-6 bg-blue-200" />
