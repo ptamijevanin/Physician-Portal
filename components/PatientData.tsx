@@ -50,6 +50,7 @@ import { CLINICAL_DEPARTMENTS } from '../constants';
 import { getSmartDiagnosis, getSmartMedication, generatePatientHistorySummary } from '../services/geminiService';
 import { caseDetailService } from '../services/caseDetailService';
 import { SapInstitution, sapAuthService } from '../services/sapAuthService';
+import { sapDocumentService } from '../services/sapDocumentService';
 import { applyCaseSnapshot, getCaseSnapshot, getDefaultCaseNumber, getPatientCases } from '../utils/patientCaseHistory';
 
 interface PatientDataProps {
@@ -73,6 +74,8 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [showAdmissionNote, setShowAdmissionNote] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [viewingPDFDoc, setViewingPDFDoc] = useState<ClinicalDocument | null>(null);
+  const [isPdfLoading, setIsPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const [showSOAPNote, setShowSOAPNote] = useState(false);
   const [editingSoapDoc, setEditingSoapDoc] = useState<ClinicalDocument | null>(null);
   const [newVersionSourceDoc, setNewVersionSourceDoc] = useState<ClinicalDocument | null>(null);
@@ -119,6 +122,10 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [clinicalOrders, setClinicalOrders] = useState<ClinicalOrder[]>(() => caseSnapshot.clinicalOrders);
   const [points, setPoints] = useState<Point[]>(() => caseSnapshot.points);
   const [documents, setDocuments] = useState<ClinicalDocument[]>(() => caseSnapshot.documents);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const documentRequestId = useRef(0);
+  const pdfRequestId = useRef(0);
 
   useEffect(() => {
     const snapshot = getCaseSnapshot(patient, resolvedCaseNumber);
@@ -130,7 +137,10 @@ const PatientData: React.FC<PatientDataProps> = ({
       setPoints,
       setDocuments,
     });
+    pdfRequestId.current += 1;
     setViewingPDFDoc(null);
+    setIsPdfLoading(false);
+    setPdfError(null);
     setShowSOAPNote(false);
     setEditingSoapDoc(null);
     setNewVersionSourceDoc(null);
@@ -139,8 +149,18 @@ const PatientData: React.FC<PatientDataProps> = ({
     setNewVersionSourcePatientInstructionsDoc(null);
     setShowXMLView(false);
     setSelectedXML(null);
+    documentRequestId.current += 1;
+    setDocumentsLoading(false);
+    setDocumentsError(null);
     setActiveTab('summary');
   }, [patient.id, resolvedCaseNumber]);
+
+  useEffect(() => {
+    const pdfUrl = viewingPDFDoc?.sapDocumentKeys ? viewingPDFDoc.pdfUrl : undefined;
+    return () => {
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    };
+  }, [viewingPDFDoc]);
 
   useEffect(() => {
     const session = sapAuthService.getSession();
@@ -218,7 +238,62 @@ const PatientData: React.FC<PatientDataProps> = ({
   };
 
   const handleViewPDF = (doc: ClinicalDocument) => {
+    const requestId = ++pdfRequestId.current;
+    setPdfError(null);
+    if (doc.sapDocumentKeys) {
+      setViewingPDFDoc(doc);
+      setIsPdfLoading(true);
+      sapDocumentService.fetchPdf(doc.sapDocumentKeys)
+        .then((blob) => {
+          if (requestId === pdfRequestId.current) {
+            setViewingPDFDoc({ ...doc, pdfUrl: URL.createObjectURL(blob) });
+          }
+        })
+        .catch((error: unknown) => {
+          if (requestId === pdfRequestId.current) {
+            setPdfError(error instanceof Error ? error.message : 'Unable to load the document PDF from SAP.');
+          }
+        })
+        .finally(() => {
+          if (requestId === pdfRequestId.current) setIsPdfLoading(false);
+        });
+      return;
+    }
+    setIsPdfLoading(false);
     setViewingPDFDoc(doc);
+  };
+
+  const handleClosePDF = () => {
+    pdfRequestId.current += 1;
+    setIsPdfLoading(false);
+    setPdfError(null);
+    setViewingPDFDoc(null);
+  };
+
+  const handlePatientTabChange = (tab: PatientModule) => {
+    setActiveTab(tab);
+    if (tab !== 'documents' || !isLiveSapSession) return;
+
+    const requestId = ++documentRequestId.current;
+    setDocuments([]);
+    setDocumentsLoading(true);
+    setDocumentsError(null);
+    sapDocumentService.fetchDocuments(
+      selectedInstitution?.id || '',
+      patient.id,
+      resolvedCaseNumber,
+    )
+      .then((loadedDocuments) => {
+        if (requestId === documentRequestId.current) setDocuments(loadedDocuments);
+      })
+      .catch((error: unknown) => {
+        if (requestId === documentRequestId.current) {
+          setDocumentsError(error instanceof Error ? error.message : 'Unable to load documents from SAP.');
+        }
+      })
+      .finally(() => {
+        if (requestId === documentRequestId.current) setDocumentsLoading(false);
+      });
   };
 
   const handleCreateSOAP = () => {
@@ -465,6 +540,8 @@ const PatientData: React.FC<PatientDataProps> = ({
       case 'documents': return (
         <DocumentsModule 
           documents={documents}
+          loading={documentsLoading}
+          error={documentsError}
           onViewPDF={handleViewPDF}
           onViewXML={handleViewXML}
           onUpload={() => setShowUploadModal(true)}
@@ -577,7 +654,7 @@ const PatientData: React.FC<PatientDataProps> = ({
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveTab(item.id as PatientModule)}
+              onClick={() => handlePatientTabChange(item.id as PatientModule)}
               className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 sm:py-2.5 rounded-lg text-[10px] sm:text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
                 activeTab === item.id
                   ? 'bg-slate-800 text-white shadow-sm'
@@ -611,10 +688,12 @@ const PatientData: React.FC<PatientDataProps> = ({
 
       <DocumentPDFViewer
         isOpen={!!viewingPDFDoc}
-        onClose={() => setViewingPDFDoc(null)}
+        onClose={handleClosePDF}
         document={viewingPDFDoc}
         patient={patient}
         caseDetails={caseDetails}
+        isLoading={isPdfLoading}
+        error={pdfError}
       />
       
       {showXMLView && selectedXML && (
@@ -1097,7 +1176,10 @@ const renderDocumentActions = (
   );
 };
 
-const DocumentStatusBadge: React.FC<{ status: ClinicalDocument['status'] }> = ({ status }) => (
+const DocumentStatusBadge: React.FC<{
+  status: ClinicalDocument['status'];
+  label?: string;
+}> = ({ status, label }) => (
   <span
     className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-widest ${
       status === 'Signed'
@@ -1107,12 +1189,14 @@ const DocumentStatusBadge: React.FC<{ status: ClinicalDocument['status'] }> = ({
           : 'border-amber-200 bg-amber-50 text-amber-700'
     }`}
   >
-    {status}
+    {label || status}
   </span>
 );
 
 const DocumentsModule = ({
   documents,
+  loading,
+  error,
   onViewPDF,
   onViewXML,
   onUpload,
@@ -1125,6 +1209,8 @@ const DocumentsModule = ({
   caseType = 'Outpatient',
 }: {
   documents: ClinicalDocument[];
+  loading: boolean;
+  error: string | null;
   onViewPDF: (doc: ClinicalDocument) => void;
   onViewXML: (doc: ClinicalDocument) => void;
   onUpload: () => void;
@@ -1202,7 +1288,7 @@ const DocumentsModule = ({
             </div>
             <div className="mt-1 text-[11px] font-medium text-slate-500">{doc.responsible}</div>
           </div>
-          <DocumentStatusBadge status={doc.status} />
+          <DocumentStatusBadge status={doc.status} label={doc.statusLabel} />
         </div>
         {renderDocumentActions(doc, documents, readOnly, onEditDocument, onNewDocumentVersion, onSignDocument, onViewPDF, onViewXML)}
       </div>
@@ -1227,7 +1313,7 @@ const DocumentsModule = ({
           {doc.department}
         </td>
         <td className="px-5 py-3.5">
-          <DocumentStatusBadge status={doc.status} />
+          <DocumentStatusBadge status={doc.status} label={doc.statusLabel} />
         </td>
         <td className="px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -1320,6 +1406,13 @@ const DocumentsModule = ({
           ) : undefined
         }
       />
+
+      {loading && (
+        <p role="status" className="text-sm text-slate-500">Loading patient documents from SAP...</p>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-rose-700">{error}</p>
+      )}
 
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="md:hidden divide-y divide-slate-100">

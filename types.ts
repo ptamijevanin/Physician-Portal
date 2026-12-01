@@ -119,6 +119,7 @@ export interface ClinicalDocument {
   time: string;
   department: string;
   status: 'Signed' | 'Reviewed' | 'Draft' | 'Pending';
+  statusLabel?: string;
   description: string;
   responsible: string;
   hasPDF: boolean;
@@ -129,6 +130,12 @@ export interface ClinicalDocument {
   version?: number;
   documentGroupId?: string;
   soapDocumentGroupId?: string;
+  sapDocumentKeys?: {
+    documentType: string;
+    documentNumber: string;
+    documentVersion: string;
+    documentPart: string;
+  };
 }
 
 export interface ProgressNoteEntry {

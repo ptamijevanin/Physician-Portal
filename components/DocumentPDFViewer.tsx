@@ -13,6 +13,8 @@ interface DocumentPDFViewerProps {
   document: ClinicalDocument | null;
   patient: Patient;
   caseDetails: CaseDetails;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
 const DocumentPDFViewer: React.FC<DocumentPDFViewerProps> = ({
@@ -21,6 +23,8 @@ const DocumentPDFViewer: React.FC<DocumentPDFViewerProps> = ({
   document,
   patient,
   caseDetails,
+  isLoading = false,
+  error,
 }) => {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -31,8 +35,9 @@ const DocumentPDFViewer: React.FC<DocumentPDFViewerProps> = ({
   );
 
   useEffect(() => {
-    if (!isOpen || !document) {
+    if (!isOpen || !document || isLoading || error) {
       setPdfUrl(null);
+      setIsGenerating(false);
       return;
     }
 
@@ -52,7 +57,7 @@ const DocumentPDFViewer: React.FC<DocumentPDFViewerProps> = ({
     return () => {
       URL.revokeObjectURL(url);
     };
-  }, [isOpen, document, patient, caseDetails, pdfFilename]);
+  }, [isOpen, document, patient, caseDetails, pdfFilename, isLoading, error]);
 
   if (!isOpen || !document) return null;
 
@@ -84,10 +89,14 @@ const DocumentPDFViewer: React.FC<DocumentPDFViewerProps> = ({
         </div>
 
         <div className="flex-1 bg-slate-100 min-h-0">
-          {isGenerating || !pdfUrl ? (
+          {error ? (
+            <div role="alert" className="h-full flex items-center justify-center p-8 text-sm text-rose-700">
+              {error}
+            </div>
+          ) : isLoading || isGenerating || !pdfUrl ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-500">
               <Loader2 size={28} className="animate-spin text-indigo-600" />
-              <p className="text-xs font-semibold uppercase tracking-widest">Loading document PDF...</p>
+              <p className="text-xs font-semibold uppercase tracking-widest">Loading document...</p>
             </div>
           ) : (
             <iframe
