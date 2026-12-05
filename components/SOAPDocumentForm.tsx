@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Plus, Trash2, FileText, Stethoscope, Sparkles, Loader2, Search } from 'lucide-react';
+import { X, Trash2, FileText, Stethoscope, Sparkles, Loader2, Search } from 'lucide-react';
 import { Diagnosis } from '../types';
 import { useConfirmDelete } from '../hooks/useConfirmDelete';
 import { getSmartDiagnosis, suggestIcdFromSoapText, SuggestedIcdCode } from '../services/geminiService';
@@ -24,7 +24,7 @@ export interface SOAPDocumentData {
 interface SOAPDocumentFormProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: SOAPDocumentData) => void;
+  onSave: (data: SOAPDocumentData) => Promise<void>;
   diagnoses: Diagnosis[];
   diagnosisSearchData: DiagnosisSearchResult[];
   diagnosisSearchLoading: boolean;
@@ -56,13 +56,14 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
 }) => {
   const { requestDelete, ConfirmDeleteDialog } = useConfirmDelete();
   const [purposeOfVisit, setPurposeOfVisit] = useState('');
-  const [complaints, setComplaints] = useState<string[]>(['']);
+  const [complaints, setComplaints] = useState('');
   const [subjective, setSubjective] = useState('');
   const [objective, setObjective] = useState('');
   const [assessment, setAssessment] = useState('');
   const [plan, setPlan] = useState('');
   const [icdDiagnoses, setIcdDiagnoses] = useState<SOAPIcdDiagnosis[]>([]);
   const [error, setError] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
   const [icdSuggestions, setIcdSuggestions] = useState<SuggestedIcdCode[]>([]);
   const [suggestingIcd, setSuggestingIcd] = useState(false);
   const [suggestIcdMessage, setSuggestIcdMessage] = useState('');
@@ -106,7 +107,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
 
     if (initialData) {
       setPurposeOfVisit(initialData.purposeOfVisit);
-      setComplaints(initialData.complaints.length ? initialData.complaints : ['']);
+      setComplaints(initialData.complaints.join('\n'));
       setSubjective(initialData.subjective);
       setObjective(initialData.objective);
       setAssessment(initialData.assessment);
@@ -123,7 +124,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     }
 
     setPurposeOfVisit('');
-    setComplaints(['']);
+    setComplaints('');
     setSubjective('');
     setObjective('');
     setAssessment('');
@@ -225,7 +226,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
 
   const resetForm = () => {
     setPurposeOfVisit('');
-    setComplaints(['']);
+    setComplaints('');
     setSubjective('');
     setObjective('');
     setAssessment('');
@@ -240,6 +241,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
   };
 
   const handleClose = () => {
+    if (isSaving) return;
     resetForm();
     onClose();
   };
@@ -264,7 +266,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
       purposeOfVisit.trim() ||
       assessment.trim() ||
       subjective.trim() ||
-      complaints.some((c) => c.trim());
+      complaints.trim();
 
     if (!hasContent) {
       setSuggestIcdMessage('Enter purpose of visit, complaints, or assessment before suggesting ICD codes.');
@@ -277,7 +279,10 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     try {
       const results = await suggestIcdFromSoapText({
         purposeOfVisit,
-        complaints,
+        complaints: complaints
+          .split(/\r?\n/)
+          .map((complaint) => complaint.trim())
+          .filter(Boolean),
         subjective,
         assessment,
         plan,
@@ -300,19 +305,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     addIcdDiagnosis({ code: suggestion.code, description: suggestion.description });
   };
 
-  const addComplaint = () => {
-    setComplaints((prev) => [...prev, '']);
-  };
-
-  const updateComplaint = (index: number, value: string) => {
-    setComplaints((prev) => prev.map((item, i) => (i === index ? value : item)));
-  };
-
-  const removeComplaint = (index: number) => {
-    setComplaints((prev) => (prev.length === 1 ? [''] : prev.filter((_, i) => i !== index)));
-  };
-
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!purposeOfVisit.trim()) {
       setError('Please enter the purpose of visit.');
       return;
@@ -322,18 +315,28 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
       return;
     }
 
-    onSave({
-      purposeOfVisit: purposeOfVisit.trim(),
-      complaints: complaints.map((c) => c.trim()).filter(Boolean),
-      subjective: subjective.trim(),
-      objective: objective.trim(),
-      assessment: assessment.trim(),
-      plan: plan.trim(),
-      icdDiagnoses,
-    });
-
-    resetForm();
-    onClose();
+    setIsSaving(true);
+    setError('');
+    try {
+      await onSave({
+        purposeOfVisit: purposeOfVisit.trim(),
+        complaints: complaints
+          .split(/\r?\n/)
+          .map((complaint) => complaint.trim())
+          .filter(Boolean),
+        subjective: subjective.trim(),
+        objective: objective.trim(),
+        assessment: assessment.trim(),
+        plan: plan.trim(),
+        icdDiagnoses,
+      });
+      resetForm();
+      onClose();
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : 'Unable to save the SOAP document.');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -354,6 +357,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
           <button
             type="button"
             onClick={handleClose}
+            disabled={isSaving}
             className="p-2 hover:bg-slate-800 rounded-full text-slate-400 transition-colors"
           >
             <X size={20} />
@@ -378,53 +382,18 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
               whisperPrompt="SOAP purpose of visit."
             />
 
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <label className={labelClassName}>Complaints</label>
-                <button
-                  type="button"
-                  onClick={addComplaint}
-                  className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-indigo-600 hover:text-indigo-700 transition-colors"
-                >
-                  <Plus size={14} />
-                  Add Complaint
-                </button>
-              </div>
-              <div className="space-y-2">
-                {complaints.map((complaint, index) => (
-                  <div key={index} className="flex items-start gap-2">
-                    <input
-                      type="text"
-                      value={complaint}
-                      onChange={(e) => updateComplaint(index, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') e.preventDefault();
-                      }}
-                      placeholder={`Complaint ${index + 1}`}
-                      className={`${fieldClassName} resize-none py-2.5`}
-                    />
-                    {complaints.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          requestDelete(
-                            () => removeComplaint(index),
-                            {
-                              itemLabel: complaint.trim() || `Complaint ${index + 1}`,
-                              message: 'It will be removed from this document.',
-                            },
-                          )
-                        }
-                        className="p-2.5 text-slate-300 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-all shrink-0"
-                        aria-label="Remove complaint"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
+            <WhisperTextArea
+              id="complaints"
+              label="Complaints"
+              value={complaints}
+              onChange={setComplaints}
+              rows={4}
+              placeholder="Enter the patient's complaints..."
+              className={fieldClassName}
+              labelClassName={labelClassName}
+              applyVoiceCommands
+              whisperPrompt="SOAP complaints."
+            />
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-5">
               <div className="flex items-center gap-2">
@@ -673,6 +642,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
             <button
               type="button"
               onClick={handleClose}
+              disabled={isSaving}
               className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-slate-600 border border-slate-300 bg-white hover:bg-slate-50 transition-all"
             >
               Cancel
@@ -680,9 +650,10 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md"
+              disabled={isSaving}
+              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 transition-all shadow-md"
             >
-              Save
+              {isSaving ? 'Saving...' : 'Save'}
             </button>
           </div>
         </div>

@@ -32,10 +32,10 @@ export default defineConfig(({ mode }) => {
           configure: (proxy) => {
             proxy.on('proxyReq', (proxyReq, req) => {
               const method = (req.method || 'GET').toUpperCase();
-              // Remove X-CSRF-Token from GET/HEAD requests at the proxy level.
-              // SAP NetWeaver rejects read-only requests that carry a token value with
-              // 403 "CSRF token validation failed".
-              if (['GET', 'HEAD'].includes(method)) {
+              // Keep the Fetch sentinel so SAP can issue a CSRF token; strip actual tokens
+              // from read-only requests, which SAP NetWeaver rejects.
+              const csrfToken = String(proxyReq.getHeader('x-csrf-token') || '').toLowerCase();
+              if (['GET', 'HEAD'].includes(method) && csrfToken && csrfToken !== 'fetch') {
                 proxyReq.removeHeader('x-csrf-token');
                 proxyReq.removeHeader('X-CSRF-Token');
               }

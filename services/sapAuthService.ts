@@ -391,6 +391,38 @@ class SapAuthService {
     return headers;
   }
 
+  public async refreshCsrfToken(path = ''): Promise<string> {
+    const session = this.getSession();
+    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+
+    const response = await this.fetchOData(path, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'X-CSRF-Token': 'Fetch',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+      },
+    });
+    if (!response.ok) {
+      throw new Error(`Unable to obtain a SAP CSRF token (HTTP ${response.status}).`);
+    }
+
+    const csrfToken = response.headers.get('x-csrf-token');
+    if (!csrfToken || csrfToken.toLowerCase() === 'required') {
+      throw new Error('SAP did not return a CSRF token. Please sign in again and retry.');
+    }
+
+    this.currentSession = { ...session, csrfToken };
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
+    } catch (e) {
+      console.warn('Unable to persist refreshed SAP CSRF token', e);
+    }
+
+    return csrfToken;
+  }
+
   /**
    * Helper to make authenticated requests against the SAP CDS service
    */

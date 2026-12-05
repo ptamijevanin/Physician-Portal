@@ -465,7 +465,16 @@ const PatientData: React.FC<PatientDataProps> = ({
     setViewingPDFDoc(newDoc);
   };
 
-  const handleSaveSOAP = (data: SOAPDocumentData) => {
+  const handleSaveSOAP = async (data: SOAPDocumentData) => {
+    if (isLiveSapSession) {
+      await sapDocumentService.saveSoapDocument(
+        selectedInstitution?.id || '',
+        patient.id,
+        resolvedCaseNumber,
+        data,
+      );
+    }
+
     const xmlContent = buildSoapDocumentXml(data);
 
     const syncSoapDiagnosesToChart = () => {

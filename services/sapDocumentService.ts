@@ -1,5 +1,6 @@
 import { ClinicalDocument } from '../types';
 import { sapAuthService } from './sapAuthService';
+import { SOAPDocumentData } from '../components/SOAPDocumentForm';
 
 type SapRecord = Record<string, unknown>;
 
@@ -142,6 +143,50 @@ const readPdfBlob = async (response: Response): Promise<Blob> => {
 };
 
 export const sapDocumentService = {
+  async saveSoapDocument(
+    institutionId: string,
+    patientId: string,
+    caseNumber: string,
+    data: SOAPDocumentData,
+  ): Promise<void> {
+    const session = sapAuthService.getSession();
+    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    if (!institutionId.trim() || !patientId.trim() || !caseNumber.trim()) {
+      throw new Error('An institution, patient, and case are required to save a SOAP document.');
+    }
+
+    await sapAuthService.refreshCsrfToken();
+
+    const response = await sapAuthService.fetchOData(
+      `SOAPDataSet?$format=json&sap-client=${sapAuthService.getSapClient()}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          Einri: institutionId.trim(),
+          Patnr: patientId.trim(),
+          Falnr: caseNumber.trim(),
+          Purposeofvisit: data.purposeOfVisit,
+          Complaints: data.complaints.join('\n'),
+          Subjective: data.subjective,
+          Objective: data.objective,
+          Plan: data.plan,
+          Assessment: data.assessment,
+          SOAPtoSOAPDiagnosis: {
+            results: data.icdDiagnoses.map((diagnosis, index) => ({
+              Museq: String(index + 1).padStart(4, '0'),
+              Dkey1: diagnosis.code,
+            })),
+          },
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new Error(`Unable to save SOAP document to SAP (HTTP ${response.status}).`);
+    }
+  },
+
   async fetchDocuments(
     institutionId: string,
     patientId: string,
