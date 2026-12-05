@@ -94,7 +94,7 @@ export interface Diagnosis {
   description: string;
   date: string;
   status: string;
-  type?: 'Admitting' | 'Discharge' | 'Pre-Operative' | 'Post-Operative';
+  type?: 'Admitting' | 'Discharge' | 'Pre-Operative' | 'Post-Operative' | 'Referral Diagnosis' | 'Treatment Diagnosis' | 'Primary Diagnosis' | 'Working Diagnosis' | 'Dept. Main Diagnosis' | 'Cause of Death';
   markers?: ('Confirmed' | 'Chronic' | 'Secondary')[];
 }
 
@@ -154,6 +154,7 @@ export interface Order {
   description: string;
   assignedTo: string;
   status: 'Saved' | 'Signed' | 'Executed' | 'Cancelled';
+  statusLabel?: string;
   timestamp: string;
 }
 

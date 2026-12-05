@@ -10,9 +10,17 @@ interface PhysicianOrdersProps {
   orders: Order[];
   onUpdate: (orders: Order[]) => void;
   readOnly?: boolean;
+  loading?: boolean;
+  error?: string | null;
 }
 
-const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({ orders, onUpdate, readOnly }) => {
+const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
+  orders,
+  onUpdate,
+  readOnly,
+  loading = false,
+  error,
+}) => {
   const { requestDelete, ConfirmDeleteDialog } = useConfirmDelete();
   const [showAddModal, setShowAddModal] = useState(false);
   const defaultNewOrder = () => ({
@@ -101,7 +109,11 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({ orders, onUpdate, rea
         </div>
 
         <div className="space-y-2 max-h-[520px] overflow-y-auto custom-scrollbar">
-          {orders.length > 0 ? orders.map((order) => (
+          {loading ? (
+            <p role="status" className="text-xs font-medium text-slate-400">Loading physician orders from SAP...</p>
+          ) : error ? (
+            <p role="alert" className="text-xs font-medium text-rose-600">{error}</p>
+          ) : orders.length > 0 ? orders.map((order) => (
             <div
               key={order.id}
               className="group text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100"
@@ -112,7 +124,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({ orders, onUpdate, rea
                   <span
                     className={`shrink-0 px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase tracking-wider ${getStatusBadgeClass(order.status)}`}
                   >
-                    {order.status}
+                    {order.statusLabel || order.status}
                   </span>
                 </div>
                 {!readOnly && (

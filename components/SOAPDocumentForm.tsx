@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Plus, Trash2, FileText, Stethoscope, Sparkles, Loader2, Search } from 'lucide-react';
 import { Diagnosis } from '../types';
 import { useConfirmDelete } from '../hooks/useConfirmDelete';
 import { getSmartDiagnosis, suggestIcdFromSoapText, SuggestedIcdCode } from '../services/geminiService';
+import { DiagnosisSearchResult } from '../services/diagnosisSearchService';
 import WhisperTextArea from './WhisperTextArea';
 
 export interface SOAPIcdDiagnosis {
@@ -25,6 +26,10 @@ interface SOAPDocumentFormProps {
   onClose: () => void;
   onSave: (data: SOAPDocumentData) => void;
   diagnoses: Diagnosis[];
+  diagnosisSearchData: DiagnosisSearchResult[];
+  diagnosisSearchLoading: boolean;
+  diagnosisSearchError: string | null;
+  isLiveSapSession: boolean;
   initialData?: SOAPDocumentData | null;
   formMode?: 'create' | 'edit' | 'newVersion';
   versionNumber?: number;
@@ -34,12 +39,17 @@ const fieldClassName =
   'w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none';
 
 const labelClassName = 'text-[10px] font-bold text-slate-500 uppercase tracking-widest';
+const MAX_VISIBLE_ICD_RESULTS = 50;
 
 const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
   isOpen,
   onClose,
   onSave,
   diagnoses,
+  diagnosisSearchData,
+  diagnosisSearchLoading,
+  diagnosisSearchError,
+  isLiveSapSession,
   initialData,
   formMode = 'create',
   versionNumber,
@@ -62,12 +72,27 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     { code: string; description: string; context?: string }[]
   >([]);
   const [icdSearchLoading, setIcdSearchLoading] = useState(false);
+  const [icdSearchError, setIcdSearchError] = useState<string | null>(null);
   const [showIcdDropdown, setShowIcdDropdown] = useState(false);
   const icdSearchRef = useRef<HTMLDivElement>(null);
   const icdSearchCache = useRef<Record<string, { code: string; description: string; context?: string }[]>>(
     {},
   );
   const icdDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const searchableDiagnosisData = useMemo(
+    () => diagnosisSearchData.map((diagnosis) => ({
+      diagnosis,
+      searchText: `${diagnosis.code} ${diagnosis.description} ${diagnosis.context || ''}`.toLowerCase(),
+    })),
+    [diagnosisSearchData],
+  );
+  const filteredDiagnosisSearchData = useMemo(() => {
+    const normalizedQuery = icdQuery.trim().toLowerCase();
+    if (!normalizedQuery) return diagnosisSearchData;
+    return searchableDiagnosisData
+      .filter(({ searchText }) => searchText.includes(normalizedQuery))
+      .map(({ diagnosis }) => diagnosis);
+  }, [diagnosisSearchData, icdQuery, searchableDiagnosisData]);
 
   const formSubtitle =
     formMode === 'newVersion'
@@ -92,6 +117,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
       setSuggestIcdMessage('');
       setIcdQuery('');
       setIcdSearchResults([]);
+      setIcdSearchError('');
       setShowIcdDropdown(false);
       return;
     }
@@ -108,6 +134,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     setSuggestIcdMessage('');
     setIcdQuery('');
     setIcdSearchResults([]);
+    setIcdSearchError('');
     setShowIcdDropdown(false);
   }, [isOpen, initialData]);
 
@@ -126,10 +153,19 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     if (icdDebounceRef.current) clearTimeout(icdDebounceRef.current);
 
     const trimmed = icdQuery.trim().toLowerCase();
+    if (isLiveSapSession) {
+      setIcdSearchResults(filteredDiagnosisSearchData);
+      setIcdSearchLoading(diagnosisSearchLoading);
+      setIcdSearchError(diagnosisSearchError);
+      if (trimmed) setShowIcdDropdown(true);
+      return;
+    }
+
     if (trimmed.length < 2) {
       setIcdSearchResults([]);
       setShowIcdDropdown(false);
       setIcdSearchLoading(false);
+      setIcdSearchError(null);
       return;
     }
 
@@ -141,6 +177,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     }
 
     setIcdSearchLoading(true);
+    setIcdSearchError(null);
     setShowIcdDropdown(true);
 
     icdDebounceRef.current = setTimeout(async () => {
@@ -164,6 +201,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
         setIcdSearchResults(results);
       } catch {
         setIcdSearchResults([]);
+        setIcdSearchError('Unable to search diagnoses.');
       } finally {
         setIcdSearchLoading(false);
       }
@@ -172,7 +210,16 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
     return () => {
       if (icdDebounceRef.current) clearTimeout(icdDebounceRef.current);
     };
-  }, [icdQuery, diagnoses, isOpen]);
+  }, [
+    icdQuery,
+    diagnoses,
+    isOpen,
+    isLiveSapSession,
+    diagnosisSearchData,
+    filteredDiagnosisSearchData,
+    diagnosisSearchLoading,
+    diagnosisSearchError,
+  ]);
 
   if (!isOpen) return null;
 
@@ -471,7 +518,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                     value={icdQuery}
                     onChange={(e) => setIcdQuery(e.target.value)}
                     onFocus={() => {
-                      if (icdQuery.trim().length >= 2) setShowIcdDropdown(true);
+                      if (isLiveSapSession || icdQuery.trim().length >= 2) setShowIcdDropdown(true);
                     }}
                     placeholder="Search by ICD-10 code or diagnosis text..."
                     className={`${fieldClassName} pl-10 py-2.5 resize-none`}
@@ -487,10 +534,14 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
 
                 {showIcdDropdown && (
                   <div className="absolute z-20 left-0 right-0 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl">
-                    {icdSearchResults.length === 0 && !icdSearchLoading ? (
+                    {icdSearchError ? (
+                      <p role="alert" className="px-4 py-3 text-xs text-rose-600 font-medium">{icdSearchError}</p>
+                    ) : icdSearchLoading && icdSearchResults.length === 0 ? (
+                      <p role="status" className="px-4 py-3 text-xs text-slate-400 font-medium">Loading diagnoses...</p>
+                    ) : icdSearchResults.length === 0 ? (
                       <p className="px-4 py-3 text-xs text-slate-400 font-medium">No matching diagnoses</p>
                     ) : (
-                      icdSearchResults.map((item) => {
+                    icdSearchResults.slice(0, MAX_VISIBLE_ICD_RESULTS).map((item) => {
                         const alreadyAdded = icdDiagnoses.some((d) => d.code === item.code);
                         return (
                           <button
@@ -516,6 +567,11 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                           </button>
                         );
                       })
+                    )}
+                    {icdSearchResults.length > MAX_VISIBLE_ICD_RESULTS && (
+                      <p className="px-4 py-2 text-center text-[10px] font-medium text-slate-400">
+                        Showing first {MAX_VISIBLE_ICD_RESULTS} results. Refine your search to see more.
+                      </p>
                     )}
                   </div>
                 )}

@@ -1,7 +1,9 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Search, Plus, Trash2, Loader2, Stethoscope, ShieldCheck, Check, AlertCircle, Clock, X, ArrowLeft } from 'lucide-react';
 import { getSmartDiagnosis } from '../services/geminiService';
+import { DiagnosisSearchResult } from '../services/diagnosisSearchService';
+import { sapAuthService } from '../services/sapAuthService';
 import { Diagnosis } from '../types';
 import ModulePageHeader from './ModulePageHeader';
 import { useConfirmDelete } from '../hooks/useConfirmDelete';
@@ -10,61 +12,89 @@ interface DiagnosisViewProps {
   diagnoses: Diagnosis[];
   onUpdate: (diagnoses: Diagnosis[]) => void;
   readOnly?: boolean;
+  searchData: DiagnosisSearchResult[];
+  searchLoading: boolean;
+  searchError: string | null;
 }
 
-const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, readOnly }) => {
+const MAX_VISIBLE_DIAGNOSIS_RESULTS = 50;
+
+const DiagnosisView: React.FC<DiagnosisViewProps> = ({
+  diagnoses,
+  onUpdate,
+  readOnly,
+  searchData,
+  searchLoading,
+  searchError: searchDataError,
+}) => {
   const { requestDelete, ConfirmDeleteDialog } = useConfirmDelete();
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<DiagnosisSearchResult[]>([]);
   const [loading, setLoading] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
-  const [selectedType, setSelectedType] = useState<Diagnosis['type']>('Admitting');
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [selectedType, setSelectedType] = useState<Diagnosis['type']>('Treatment Diagnosis');
   const [selectedMarkers, setSelectedMarkers] = useState<Diagnosis['markers']>([]);
   const [showAddModal, setShowAddModal] = useState(false);
   const [modalStep, setModalStep] = useState<'search' | 'review'>('search');
-  const [selectedDiag, setSelectedDiag] = useState<any | null>(null);
-  const searchCache = useRef<Record<string, any[]>>({});
+  const [selectedDiag, setSelectedDiag] = useState<DiagnosisSearchResult | null>(null);
+  const searchRequestId = useRef(0);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+  const isLiveSapSession = !!sapAuthService.getSession() && !sapAuthService.getSession()?.isDemo;
+  const isDiagnosisSearchLoading = isLiveSapSession ? searchLoading : loading;
+  const searchableDiagnosisData = useMemo(
+    () => searchData.map((diagnosis) => ({
+      diagnosis,
+      searchText: `${diagnosis.code} ${diagnosis.description} ${diagnosis.context || ''}`.toLowerCase(),
+    })),
+    [searchData],
+  );
+  const filteredSearchData = useMemo(() => {
+    const normalizedQuery = query.trim().toLowerCase();
+    if (!normalizedQuery) return searchData;
+    return searchableDiagnosisData
+      .filter(({ searchText }) => searchText.includes(normalizedQuery))
+      .map(({ diagnosis }) => diagnosis);
+  }, [query, searchData, searchableDiagnosisData]);
 
-  // ICD-10 suggestions with debouncing and cache
   useEffect(() => {
     if (debounceTimer.current) clearTimeout(debounceTimer.current);
+    const requestId = ++searchRequestId.current;
 
-    if (query.length >= 2) {
-      const trimmedQuery = query.trim().toLowerCase();
-
-      if (searchCache.current[trimmedQuery]) {
-        setResults(searchCache.current[trimmedQuery]);
-        setLoading(false);
-        setShowDropdown(true);
-        return;
-      }
-
-      setLoading(true);
-      setShowDropdown(true);
-
-      debounceTimer.current = setTimeout(async () => {
-        try {
-          const data = await getSmartDiagnosis(trimmedQuery);
-          searchCache.current[trimmedQuery] = data;
-          setResults(data);
-        } catch (e) {
-          console.error(e);
-          setResults([]);
-        } finally {
-          setLoading(false);
-        }
-      }, 150);
-    } else {
-      setResults([]);
-      setShowDropdown(false);
+    if (isLiveSapSession) {
       setLoading(false);
+      setSearchError(searchDataError);
+      return;
     }
+
+    if (query.trim().length < 2) {
+      setResults([]);
+      setLoading(false);
+      setSearchError(null);
+      return;
+    }
+
+    setLoading(true);
+    setSearchError(null);
+    debounceTimer.current = setTimeout(() => {
+      getSmartDiagnosis(query.trim().toLowerCase())
+        .then((data) => {
+          if (requestId === searchRequestId.current) setResults(data);
+        })
+        .catch((error: unknown) => {
+          if (requestId === searchRequestId.current) {
+            setResults([]);
+            setSearchError(error instanceof Error ? error.message : 'Unable to search diagnoses.');
+          }
+        })
+        .finally(() => {
+          if (requestId === searchRequestId.current) setLoading(false);
+        });
+    }, 150);
 
     return () => {
       if (debounceTimer.current) clearTimeout(debounceTimer.current);
     };
-  }, [query]);
+  }, [query, isLiveSapSession, searchData, searchDataError]);
 
   const closeAddModal = () => {
     setShowAddModal(false);
@@ -73,11 +103,11 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, read
     setQuery('');
     setResults([]);
     setSelectedMarkers([]);
-    setSelectedType('Admitting');
-    setShowDropdown(false);
+    setSelectedType('Treatment Diagnosis');
+    setSearchError(null);
   };
 
-  const handleSelectDiagnosis = (item: any) => {
+  const handleSelectDiagnosis = (item: DiagnosisSearchResult) => {
     setSelectedDiag(item);
     if (window.matchMedia('(max-width: 767px)').matches) {
       setModalStep('review');
@@ -103,14 +133,15 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, read
   const openAddModal = () => {
     setSelectedDiag(null);
     setQuery('');
-    setResults([]);
     setSelectedMarkers([]);
-    setSelectedType('Admitting');
+    setSelectedType('Treatment Diagnosis');
     setModalStep('search');
+    setSearchError(null);
     setShowAddModal(true);
+    if (!isLiveSapSession) setResults([]);
   };
 
-  const diagTypes: Diagnosis['type'][] = ['Admitting', 'Discharge', 'Pre-Operative', 'Post-Operative'];
+  const diagTypes: Diagnosis['type'][] = ['Admitting', 'Discharge', 'Pre-Operative', 'Post-Operative', 'Referral Diagnosis', 'Treatment Diagnosis', 'Primary Diagnosis', 'Working Diagnosis', 'Dept. Main Diagnosis', 'Cause of Death'];
   const markerOptions: NonNullable<Diagnosis['markers']>[number][] = ['Confirmed', 'Chronic', 'Secondary'];
 
   const toggleMarker = (marker: NonNullable<Diagnosis['markers']>[number]) => {
@@ -269,13 +300,15 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, read
                           placeholder="Diagnosis or ICD code..."
                           className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-sm font-medium text-slate-800 transition-all"
                         />
-                        {loading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
+                        {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
                       </div>
                     </div>
                     <DiagnosisSearchResults
                       query={query}
-                      loading={loading}
-                      results={results}
+                      loading={isDiagnosisSearchLoading}
+                      results={isLiveSapSession ? filteredSearchData : results}
+                      error={searchError}
+                      showResults={query.trim().length >= 2}
                       selectedCode={selectedDiag?.code}
                       onSelect={handleSelectDiagnosis}
                     />
@@ -311,13 +344,15 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, read
                         placeholder="Diagnosis or ICD code..."
                         className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-sm font-medium text-slate-800 transition-all"
                       />
-                      {loading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
+                      {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
                     </div>
                   </div>
                   <DiagnosisSearchResults
                     query={query}
-                    loading={loading}
-                    results={results}
+                    loading={isDiagnosisSearchLoading}
+                    results={isLiveSapSession ? filteredSearchData : results}
+                    error={searchError}
+                    showResults={query.trim().length >= 2}
                     selectedCode={selectedDiag?.code}
                     onSelect={handleSelectDiagnosis}
                   />
@@ -377,15 +412,19 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({ diagnoses, onUpdate, read
 interface DiagnosisSearchResultsProps {
   query: string;
   loading: boolean;
-  results: any[];
+  results: DiagnosisSearchResult[];
+  error: string | null;
+  showResults: boolean;
   selectedCode?: string;
-  onSelect: (item: any) => void;
+  onSelect: (item: DiagnosisSearchResult) => void;
 }
 
 const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
   query,
   loading,
   results,
+  error,
+  showResults,
   selectedCode,
   onSelect,
 }) => (
@@ -399,14 +438,18 @@ const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
           </div>
         ))}
       </div>
-    ) : query.length >= 2 ? (
+    ) : error ? (
+      <div role="alert" className="flex-1 flex items-center justify-center p-6 text-center text-xs font-medium text-rose-600">
+        {error}
+      </div>
+    ) : showResults ? (
       <div className="overflow-y-auto custom-scrollbar flex-1 p-2 space-y-2">
         {results.length > 0 ? (
-          results.map((res, i) => {
+          results.slice(0, MAX_VISIBLE_DIAGNOSIS_RESULTS).map((res, i) => {
             const isSelected = selectedCode === res.code;
             return (
               <button
-                key={i}
+                key={`${res.code}-${i}`}
                 type="button"
                 onClick={() => onSelect(res)}
                 className={`w-full text-left p-2.5 rounded-lg border transition-all ${
@@ -444,18 +487,25 @@ const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
             </div>
           )
         )}
+        {results.length > MAX_VISIBLE_DIAGNOSIS_RESULTS && (
+          <p className="px-2 py-2 text-center text-[10px] font-medium text-slate-400">
+            Showing {MAX_VISIBLE_DIAGNOSIS_RESULTS} of {results.length} matches. Refine your search to see more.
+          </p>
+        )}
       </div>
     ) : (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
         <Search size={24} className="text-slate-200 mb-2" />
-        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Enter diagnosis to search</p>
+        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+          {query.trim().length < 2 ? 'Enter diagnosis to search' : 'Searching diagnoses...'}
+        </p>
       </div>
     )}
   </div>
 );
 
 interface DiagnosisReviewPanelProps {
-  selectedDiag: any;
+  selectedDiag: DiagnosisSearchResult;
   selectedType: Diagnosis['type'];
   selectedMarkers: Diagnosis['markers'];
   diagTypes: Diagnosis['type'][];

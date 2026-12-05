@@ -49,8 +49,10 @@ import { Patient, PatientCaseSummary, Encounter, Diagnosis, Medication, Order, P
 import { CLINICAL_DEPARTMENTS } from '../constants';
 import { getSmartDiagnosis, getSmartMedication, generatePatientHistorySummary } from '../services/geminiService';
 import { caseDetailService } from '../services/caseDetailService';
+import { physicianOrderService } from '../services/physicianOrderService';
 import { SapInstitution, sapAuthService } from '../services/sapAuthService';
 import { sapDocumentService } from '../services/sapDocumentService';
+import { diagnosisSearchService, DiagnosisSearchResult } from '../services/diagnosisSearchService';
 import { applyCaseSnapshot, getCaseSnapshot, getDefaultCaseNumber, getPatientCases } from '../utils/patientCaseHistory';
 
 interface PatientDataProps {
@@ -117,6 +119,11 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [diagnoses, setDiagnoses] = useState<Diagnosis[]>(() => caseSnapshot.diagnoses);
   const [diagnosesLoading, setDiagnosesLoading] = useState(false);
   const [diagnosesError, setDiagnosesError] = useState<string | null>(null);
+  const [diagnosisSearchData, setDiagnosisSearchData] = useState<DiagnosisSearchResult[]>([]);
+  const [diagnosisSearchLoading, setDiagnosisSearchLoading] = useState(false);
+  const [diagnosisSearchError, setDiagnosisSearchError] = useState<string | null>(null);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
   const [medications, setMedications] = useState<Medication[]>(() => caseSnapshot.medications);
   const [orders, setOrders] = useState<Order[]>(() => caseSnapshot.orders);
   const [clinicalOrders, setClinicalOrders] = useState<ClinicalOrder[]>(() => caseSnapshot.clinicalOrders);
@@ -163,6 +170,30 @@ const PatientData: React.FC<PatientDataProps> = ({
   }, [viewingPDFDoc]);
 
   useEffect(() => {
+    if (!isLiveSapSession) return;
+
+    let active = true;
+    setDiagnosisSearchLoading(true);
+    setDiagnosisSearchError(null);
+    diagnosisSearchService.fetchAll()
+      .then((searchData) => {
+        if (active) setDiagnosisSearchData(searchData);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDiagnosisSearchError(error instanceof Error
+            ? error.message
+            : 'Unable to load diagnosis search data from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setDiagnosisSearchLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [isLiveSapSession]);
+
+  useEffect(() => {
     const session = sapAuthService.getSession();
     if (!session || session.isDemo) {
       setDiagnosesLoading(false);
@@ -191,7 +222,7 @@ const PatientData: React.FC<PatientDataProps> = ({
           description,
           date: '',
           status: 'Active',
-          type: 'Admitting',
+          type: 'Treatment Diagnosis',
           markers: [],
         })));
       })
@@ -204,6 +235,44 @@ const PatientData: React.FC<PatientDataProps> = ({
       })
       .finally(() => {
         if (active) setDiagnosesLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [selectedInstitution?.id, patient.id, resolvedCaseNumber]);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (!session || session.isDemo) {
+      setOrdersLoading(false);
+      setOrdersError(null);
+      return;
+    }
+
+    if (!selectedInstitution || !patient.id || !resolvedCaseNumber || resolvedCaseNumber === 'N/A') {
+      setOrders([]);
+      setOrdersLoading(false);
+      setOrdersError(selectedInstitution ? null : 'Select an institution to load physician orders.');
+      return;
+    }
+
+    let active = true;
+    setOrders([]);
+    setOrdersLoading(true);
+    setOrdersError(null);
+
+    physicianOrderService.fetchForCase(selectedInstitution.id, patient.id, resolvedCaseNumber)
+      .then((loadedOrders) => {
+        if (active) setOrders(loadedOrders);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setOrdersError(error instanceof Error
+            ? error.message
+            : 'Unable to load physician orders from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setOrdersLoading(false);
       });
 
     return () => { active = false; };
@@ -411,7 +480,7 @@ const PatientData: React.FC<PatientDataProps> = ({
             description: item.description,
             date: today,
             status: 'Active',
-            type: 'Admitting' as const,
+            type: 'Treatment Diagnosis' as const,
             markers: [] as Diagnosis['markers'],
           }));
 
@@ -526,6 +595,8 @@ const PatientData: React.FC<PatientDataProps> = ({
           diagnosesError={diagnosesError}
           medications={medications}
           orders={orders}
+          ordersLoading={ordersLoading}
+          ordersError={ordersError}
           caseType={caseType}
         />
       );
@@ -533,7 +604,14 @@ const PatientData: React.FC<PatientDataProps> = ({
         <>
           {diagnosesLoading && <p role="status" className="text-sm text-slate-500">Loading case diagnoses from SAP...</p>}
           {diagnosesError && <p role="alert" className="text-sm text-rose-700">{diagnosesError}</p>}
-          <DiagnosisView diagnoses={diagnoses} onUpdate={setDiagnoses} readOnly={!hasActiveCase} />
+          <DiagnosisView
+            diagnoses={diagnoses}
+            onUpdate={setDiagnoses}
+            readOnly={!hasActiveCase}
+            searchData={diagnosisSearchData}
+            searchLoading={diagnosisSearchLoading}
+            searchError={diagnosisSearchError}
+          />
         </>
       );
       case 'pe': return <PhysicalExam points={points} onUpdate={setPoints} readOnly={!hasActiveCase} />;
@@ -564,7 +642,15 @@ const PatientData: React.FC<PatientDataProps> = ({
         />
       );
       case 'clinical_orders': return <ClinicalOrders orders={clinicalOrders} onUpdate={setClinicalOrders} readOnly={!hasActiveCase} />;
-      case 'orders': return <PhysicianOrders orders={orders} onUpdate={setOrders} readOnly={!hasActiveCase} />;
+      case 'orders': return (
+        <PhysicianOrders
+          orders={orders}
+          onUpdate={setOrders}
+          readOnly={!hasActiveCase}
+          loading={ordersLoading}
+          error={ordersError}
+        />
+      );
       case 'lab_rad': return <LabRadReportsModule patient={patient} caseDetails={caseDetails} />;
       case 'progress_notes': return (
         <ProgressNotes
@@ -582,6 +668,8 @@ const PatientData: React.FC<PatientDataProps> = ({
           diagnosesError={diagnosesError}
           medications={medications}
           orders={orders}
+          ordersLoading={ordersLoading}
+          ordersError={ordersError}
           caseType={caseType}
         />
       );
@@ -790,6 +878,10 @@ const PatientData: React.FC<PatientDataProps> = ({
           setShowSOAPNote(false);
         }}
         diagnoses={diagnoses}
+        diagnosisSearchData={diagnosisSearchData}
+        diagnosisSearchLoading={diagnosisSearchLoading}
+        diagnosisSearchError={diagnosisSearchError}
+        isLiveSapSession={isLiveSapSession}
         initialData={
           editingSoapDoc || newVersionSourceDoc
             ? parseSoapDocumentXml((editingSoapDoc || newVersionSourceDoc)!.xmlContent)
@@ -849,6 +941,8 @@ interface SummaryViewProps {
   diagnosesError: string | null;
   medications: Medication[];
   orders: Order[];
+  ordersLoading: boolean;
+  ordersError: string | null;
   caseType?: 'Inpatient' | 'Outpatient';
 }
 
@@ -861,6 +955,8 @@ const SummaryView: React.FC<SummaryViewProps> = ({
   diagnosesError,
   medications,
   orders,
+  ordersLoading,
+  ordersError,
   caseType = 'Outpatient',
 }) => {
   const [expanded, setExpanded] = useState({
@@ -1049,14 +1145,18 @@ const SummaryView: React.FC<SummaryViewProps> = ({
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Physician Orders</h4>
           </div>
           <div className="space-y-2">
-            {orders.length > 0 ? (expanded.orders ? orders : orders.slice(0, SUMMARY_PREVIEW_COUNT)).map((o) => (
+            {ordersLoading ? (
+              <p role="status" className="text-xs font-medium text-slate-400">Loading physician orders from SAP...</p>
+            ) : ordersError ? (
+              <p role="alert" className="text-xs font-medium text-rose-600">{ordersError}</p>
+            ) : orders.length > 0 ? (expanded.orders ? orders : orders.slice(0, SUMMARY_PREVIEW_COUNT)).map((o) => (
               <div key={o.id} className="flex items-center justify-between text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100">
                 <span className="text-slate-700 truncate flex-1">{o.description}</span>
                 <span className={`ml-2 px-2 py-1 rounded-md text-xs font-medium uppercase tracking-wider ${
                   o.status === 'Executed' ? 'bg-emerald-500 text-white' : 
                   o.status === 'Signed' ? 'bg-blue-500 text-white' : 
                   'bg-orange-500 text-white'
-                }`}>{o.status}</span>
+                }`}>{o.statusLabel || o.status}</span>
               </div>
             )) : <p className="text-xs font-medium text-slate-400 italic">No pending orders</p>}
             {orders.length > SUMMARY_PREVIEW_COUNT && (
