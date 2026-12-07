@@ -47,6 +47,7 @@ const mapDiagnosis = (record: SapRecord, index: number): DiagnosisSearchResult =
     'DiagId',
     'Diag',
     'Code',
+    'Dkey',
   ]);
   const description = getField(record, [
     'DiagDesc',

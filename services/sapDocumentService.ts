@@ -158,10 +158,10 @@ export const sapDocumentService = {
     await sapAuthService.refreshCsrfToken();
 
     const response = await sapAuthService.fetchOData(
-      `SOAPDataSet?$format=json&sap-client=${sapAuthService.getSapClient()}`,
+      `SOAPDataSet?sap-client=${sapAuthService.getSapClient()}`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json',},
         body: JSON.stringify({
           Einri: institutionId.trim(),
           Patnr: patientId.trim(),
