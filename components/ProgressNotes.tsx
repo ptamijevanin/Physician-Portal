@@ -1,45 +1,44 @@
 import React, { useEffect, useState } from 'react';
 import { Save, ShieldCheck, StickyNote, Clock, Building2, User } from 'lucide-react';
-import { OccupationalGroupCode, ProgressNoteEntry } from '../types';
+import { OccupationalGroupCode, ProgressNoteEntry, ProgressNoteHistory } from '../types';
 import { progressNoteService } from '../services/progressNoteService';
 import { sapAuthService } from '../services/sapAuthService';
+import { physicianProfileService, PhysicianProfileState } from '../services/physicianProfileService';
+import { isOccupationalGroupCode, OCCUPATIONAL_GROUPS } from '../constants/occupationalGroups';
 import ModulePageHeader from './ModulePageHeader';
 import WhisperTextArea from './WhisperTextArea';
-
-const OCCUPATIONAL_GROUPS: Record<
-  OccupationalGroupCode,
-  { label: string; color: string; bg: string; border: string; accent: string }
-> = {
-  DOCT: { label: 'Physician', color: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-200', accent: 'border-l-blue-500' },
-  NURS: { label: 'Nursing', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200', accent: 'border-l-emerald-500' },
-  OTHE: { label: 'Other', color: 'text-slate-700', bg: 'bg-slate-50', border: 'border-slate-200', accent: 'border-l-slate-400' },
-  PHYS: { label: 'Physiotherapy', color: 'text-orange-700', bg: 'bg-orange-50', border: 'border-orange-200', accent: 'border-l-orange-500' },
-  PHAR: { label: 'Pharmacist', color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-200', accent: 'border-l-purple-500' },
-  TRIA: { label: 'Triage Staff', color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-200', accent: 'border-l-red-500' },
-  TECH: { label: 'Technician', color: 'text-cyan-700', bg: 'bg-cyan-50', border: 'border-cyan-200', accent: 'border-l-cyan-500' },
-  THER: { label: 'Therapist', color: 'text-indigo-700', bg: 'bg-indigo-50', border: 'border-indigo-200', accent: 'border-l-indigo-500' },
-  ITST: { label: 'IT Department Staff', color: 'text-zinc-700', bg: 'bg-zinc-50', border: 'border-zinc-200', accent: 'border-l-zinc-500' },
-  DIET: { label: 'Dietician', color: 'text-lime-700', bg: 'bg-lime-50', border: 'border-lime-200', accent: 'border-l-lime-500' },
-  PSYC: { label: 'Psychologist', color: 'text-fuchsia-700', bg: 'bg-fuchsia-50', border: 'border-fuchsia-200', accent: 'border-l-fuchsia-500' },
-  SPTH: { label: 'Speech Therapist', color: 'text-teal-700', bg: 'bg-teal-50', border: 'border-teal-200', accent: 'border-l-teal-500' },
-  RTTH: { label: 'Respiratory Therapist', color: 'text-sky-700', bg: 'bg-sky-50', border: 'border-sky-200', accent: 'border-l-sky-500' },
-  SOWR: { label: 'Social Worker', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200', accent: 'border-l-amber-500' },
-};
 
 const noteFieldClass =
   'w-full min-h-[100px] px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-violet-500/10 focus:border-violet-400 text-sm font-medium text-slate-800 transition-all resize-none leading-relaxed';
 
-const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOnly?: boolean }> = ({
+const ProgressNotes: React.FC<{
+  patientId: string;
+  institutionId: string;
+  caseDepartment?: string;
+  readOnly?: boolean;
+}> = ({
   patientId,
   institutionId,
+  caseDepartment,
   readOnly,
 }) => {
   const [note, setNote] = useState('');
   const [entries, setEntries] = useState<ProgressNoteEntry[]>([]);
   const [filterGroup, setFilterGroup] = useState<OccupationalGroupCode | 'ALL'>('ALL');
-  const [clinicalHistoryNotes, setClinicalHistoryNotes] = useState<string[]>([]);
+  const [clinicalHistoryNotes, setClinicalHistoryNotes] = useState<ProgressNoteHistory[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
+  const [profileState, setProfileState] = useState<PhysicianProfileState>(() =>
+    physicianProfileService.getProfile()
+  );
+
+  useEffect(() => physicianProfileService.subscribe(setProfileState), []);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (!session || session.isDemo || profileState.physician || profileState.isLoading || profileState.error) return;
+    void physicianProfileService.fetchProfile();
+  }, [profileState.physician, profileState.isLoading, profileState.error]);
 
   useEffect(() => {
     const session = sapAuthService.getSession();
@@ -80,10 +79,16 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
     return () => { active = false; };
   }, [institutionId, patientId]);
 
+  const session = sapAuthService.getSession();
+  const primarySpecialty = profileState.specialties.find((specialty) => specialty.isPrimary);
   const currentUser = {
-    name: 'Dr. Sarah Connor',
+    name: profileState.physician?.fullName || session?.displayName || 'Signed-in clinician',
     groupCode: 'DOCT' as OccupationalGroupCode,
-    ou: 'Cardiology Unit 1',
+    ou: primarySpecialty?.specialtyName
+      || caseDepartment?.trim()
+      || profileState.physician?.department
+      || profileState.physician?.orgUnit
+      || '',
   };
 
   const currentGroupStyle = OCCUPATIONAL_GROUPS[currentUser.groupCode];
@@ -107,6 +112,10 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
 
   const filteredEntries =
     filterGroup === 'ALL' ? entries : entries.filter((e) => e.groupCode === filterGroup);
+  const filteredHistoryNotes =
+    filterGroup === 'ALL'
+      ? clinicalHistoryNotes
+      : clinicalHistoryNotes.filter((entry) => entry.groupCode === filterGroup);
 
   return (
     <div className="space-y-6 animate-in slide-in-from-right-4 duration-500">
@@ -153,10 +162,12 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
           >
             {currentGroupStyle.label}
           </span>
-          <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
-            <Building2 size={10} />
-            {currentUser.ou}
-          </span>
+          {currentUser.ou && (
+            <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
+              <Building2 size={10} />
+              {currentUser.ou}
+            </span>
+          )}
         </div>
 
         <WhisperTextArea
@@ -198,7 +209,7 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] font-medium text-slate-500 uppercase tracking-widest px-2.5 py-1 bg-slate-50 rounded-md border border-slate-100">
-              {filteredEntries.length + clinicalHistoryNotes.length} Entries
+              {filteredEntries.length + filteredHistoryNotes.length} Entries
             </span>
             <select
               value={filterGroup}
@@ -222,15 +233,50 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
           {historyError && (
             <p role="alert" className="text-xs font-medium text-rose-600">{historyError}</p>
           )}
-          {clinicalHistoryNotes.map((historyNote, index) => (
-            <div
-              key={`sap-history-${index}`}
-              className="text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 border-l-violet-400"
-            >
-              <span className="text-[10px] font-medium text-violet-700 uppercase tracking-wider">SAP Clinical History</span>
-              <p className="text-slate-600 mt-1.5 leading-relaxed whitespace-pre-wrap">{historyNote}</p>
-            </div>
-          ))}
+          {filteredHistoryNotes.map((historyNote, index) => {
+            const knownGroup = isOccupationalGroupCode(historyNote.groupCode);
+            const groupStyle = knownGroup
+              ? OCCUPATIONAL_GROUPS[historyNote.groupCode]
+              : OCCUPATIONAL_GROUPS.OTHE;
+
+            return (
+              <div
+                key={`sap-history-${index}`}
+                className={`text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 ${groupStyle.accent}`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="text-slate-700 font-medium mt-1">{historyNote.user || 'Unknown clinician'}</p>
+                  </div>
+                  <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1 shrink-0">
+                    <Clock size={10} />
+                    {[historyNote.date, historyNote.time].filter(Boolean).join(' • ')}
+                  </span>
+                </div>
+                <p className="text-slate-600 mt-1.5 leading-relaxed whitespace-pre-wrap">{historyNote.text}</p>
+                <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                  {historyNote.groupCode && (
+                    <span
+                      className={`px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase tracking-wider ${groupStyle.bg} ${groupStyle.color} ${groupStyle.border}`}
+                    >
+                      {historyNote.groupCode}
+                    </span>
+                  )}
+                  {knownGroup && (
+                    <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
+                      {groupStyle.label}
+                    </span>
+                  )}
+                  {historyNote.department && (
+                    <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                      <Building2 size={10} />
+                      {historyNote.department}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
           {filteredEntries.map((entry) => {
               const groupStyle = OCCUPATIONAL_GROUPS[entry.groupCode];
               return (
@@ -263,7 +309,7 @@ const ProgressNotes: React.FC<{ patientId: string; institutionId: string; readOn
                 </div>
               );
             })}
-          {!historyLoading && !historyError && clinicalHistoryNotes.length === 0 && filteredEntries.length === 0 && (
+          {!historyLoading && !historyError && filteredHistoryNotes.length === 0 && filteredEntries.length === 0 && (
             <p className="text-xs font-medium text-slate-400 italic">No clinical entries</p>
           )}
         </div>

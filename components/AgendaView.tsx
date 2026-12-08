@@ -686,7 +686,8 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
             <button
               type="button"
               onClick={openBlockModal}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-[9px] font-semibold uppercase tracking-widest text-rose-700 transition-all hover:bg-rose-100 w-full sm:w-auto"
+              style={{ display: "none" }}
+              className="hidden md:inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 text-[9px] font-semibold uppercase tracking-widest text-rose-700 transition-all hover:bg-rose-100 w-full sm:w-auto"
             >
               <Ban size={13} />
               Block Period
@@ -763,6 +764,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
           <button
             type="button"
             onClick={openBlockModal}
+            style={{ display: "none" }}
             className="md:hidden w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-5 text-[10px] font-semibold uppercase tracking-widest text-rose-700 hover:bg-rose-100 transition-all"
           >
             <Ban size={14} />

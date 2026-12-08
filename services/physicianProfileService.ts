@@ -382,7 +382,20 @@ class PhysicianProfileService {
         const email = findProp(raw, ['email', 'mail', 'smtp_addr', 'emailaddress']);
         const phone = findProp(raw, ['phone', 'telephone', 'telnr', 'mobile', 'cellphone']);
         const extension = findProp(raw, ['extension', 'ext', 'phoneext', 'telext', 'telExtension']);
-        const department = findProp(raw, ['department', 'dept', 'orgunit', 'org_unit', 'division', 'hospital', 'ward']);
+        const department = findProp(raw, [
+          'documentouname',
+          'treatou',
+          'deptou',
+          'departmentname',
+          'deptname',
+          'department',
+          'dept',
+          'division',
+          'orgunit',
+          'org_unit',
+          'hospital',
+          'ward',
+        ]);
         const building = findProp(raw, ['building', 'bldg', 'location', 'site']);
         const room = findProp(raw, ['room', 'roomno', 'office']);
 
@@ -467,6 +480,7 @@ class PhysicianProfileService {
 
       const mappedSpecialties: SapPhysSpecialty[] = matchedSpecialties.map((spec, index) => {
         const specialtyName = findProp(spec, [
+          'Fatxt',
           'specialty',
           'specialtyname',
           'specialization',
@@ -474,7 +488,6 @@ class PhysicianProfileService {
           'description',
           'discipline',
           'name',
-          'Fatxt'
         ]) || `Specialty #${index + 1}`;
 
         const description = findProp(spec, [

@@ -148,6 +148,15 @@ export interface ProgressNoteEntry {
   ou: string;
 }
 
+export interface ProgressNoteHistory {
+  user: string;
+  text: string;
+  groupCode: string;
+  department: string;
+  date: string;
+  time: string;
+}
+
 export interface Order {
   id: string;
   type: string;

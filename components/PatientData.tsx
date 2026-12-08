@@ -665,6 +665,7 @@ const PatientData: React.FC<PatientDataProps> = ({
         <ProgressNotes
           patientId={patient.id}
           institutionId={selectedInstitution?.id || ''}
+          caseDepartment={caseDetails.deptOu}
           readOnly={!hasActiveCase}
         />
       );

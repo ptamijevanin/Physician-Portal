@@ -1,5 +1,6 @@
 import { Order } from '../types';
 import { sapAuthService } from './sapAuthService';
+import { isOccupationalGroupCode, OCCUPATIONAL_GROUPS } from '../constants/occupationalGroups';
 
 type SapRecord = Record<string, unknown>;
 
@@ -87,8 +88,7 @@ const formatTime = (value: string): string => {
 
 const mapProfessionalGroup = (value: string): string => {
   const normalized = value.trim().toUpperCase();
-  if (normalized === 'NURS') return 'NURSE';
-  if (normalized === 'PHYS') return 'Physicotherapist';
+  if (isOccupationalGroupCode(normalized)) return OCCUPATIONAL_GROUPS[normalized].label;
   return value;
 };
 
