@@ -87,9 +87,10 @@ const formatTime = (value: string): string => {
 };
 
 const mapProfessionalGroup = (value: string): string => {
-  const normalized = value.trim().toUpperCase();
-  if (isOccupationalGroupCode(normalized)) return OCCUPATIONAL_GROUPS[normalized].label;
-  return value;
+  const trimmedValue = value.trim();
+  const code = trimmedValue.match(/^([A-Z]{4})(?:\s*[—-].*)?$/i)?.[1].toUpperCase();
+  if (code && isOccupationalGroupCode(code)) return OCCUPATIONAL_GROUPS[code].label;
+  return trimmedValue;
 };
 
 const mapOrder = (record: SapRecord, index: number): Order => {
@@ -107,14 +108,21 @@ const mapOrder = (record: SapRecord, index: number): Order => {
   const time = formatTime(getField(record, ['CreationTime', 'OrderTime', 'Erzet', 'CreatedTime', 'Time']));
   const professionalGroup = getField(record, ['ProfessionalGroup']);
   const timestamp = [date, time].filter(Boolean).join(' ');
+  const employeeRespName = getField(record, ['EmployeeRespName']);
+  const professionalGroupLabel = professionalGroup ? mapProfessionalGroup(professionalGroup) : '';
+  const assignedTo = employeeRespName
+    || mapProfessionalGroup(
+      professionalGroup || getField(record, ['AssignedTo', 'Responsible', 'EmployeeName', 'Ernam', 'Pernr']),
+    )
+    || '—';
 
   return {
     id,
     type: getField(record, ['OrderType', 'PordType', 'Type']) || 'Physician',
     description,
-    assignedTo: mapProfessionalGroup(
-      professionalGroup || getField(record, ['AssignedTo', 'Responsible', 'EmployeeName', 'Ernam', 'Pernr']),
-    ) || '—',
+    assignedTo,
+    employeeRespName: employeeRespName || undefined,
+    professionalGroupLabel: professionalGroupLabel || undefined,
     status: mapStatus(statusLabel),
     timestamp: timestamp || getField(record, ['Timestamp', 'CreatedAt']) || '—',
     statusLabel: displayStatusLabel || undefined,

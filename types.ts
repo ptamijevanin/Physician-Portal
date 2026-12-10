@@ -88,13 +88,27 @@ export interface InpatientCase {
   admissionDate: string;
 }
 
+export type DiagnosisType =
+  | 'Admitting'
+  | 'Discharge'
+  | 'Pre-Operative'
+  | 'Post-Operative'
+  | 'Referral Diagnosis'
+  | 'Treatment Diagnosis'
+  | 'Primary Diagnosis'
+  | 'Working Diagnosis'
+  | 'Dept. Main Diagnosis'
+  | 'Cause of Death'
+  | 'Chronic'
+  | 'Unknown';
+
 export interface Diagnosis {
   id: string;
   code: string;
   description: string;
   date: string;
   status: string;
-  type?: 'Admitting' | 'Discharge' | 'Pre-Operative' | 'Post-Operative' | 'Referral Diagnosis' | 'Treatment Diagnosis' | 'Primary Diagnosis' | 'Working Diagnosis' | 'Dept. Main Diagnosis' | 'Cause of Death';
+  type?: DiagnosisType;
   markers?: ('Confirmed' | 'Chronic' | 'Secondary')[];
 }
 
@@ -162,6 +176,8 @@ export interface Order {
   type: string;
   description: string;
   assignedTo: string;
+  employeeRespName?: string;
+  professionalGroupLabel?: string;
   status: 'Saved' | 'Signed' | 'Executed' | 'Cancelled';
   statusLabel?: string;
   timestamp: string;

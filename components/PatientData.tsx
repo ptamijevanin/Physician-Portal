@@ -80,7 +80,9 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [showSOAPNote, setShowSOAPNote] = useState(false);
   const [editingSoapDoc, setEditingSoapDoc] = useState<ClinicalDocument | null>(null);
+  const [editingSoapData, setEditingSoapData] = useState<SOAPDocumentData | null>(null);
   const [newVersionSourceDoc, setNewVersionSourceDoc] = useState<ClinicalDocument | null>(null);
+  const [isLoadingSoapDocument, setIsLoadingSoapDocument] = useState(false);
   const [showPatientInstructions, setShowPatientInstructions] = useState(false);
   const [editingPatientInstructionsDoc, setEditingPatientInstructionsDoc] = useState<ClinicalDocument | null>(null);
   const [newVersionSourcePatientInstructionsDoc, setNewVersionSourcePatientInstructionsDoc] =
@@ -131,6 +133,7 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [documents, setDocuments] = useState<ClinicalDocument[]>(() => caseSnapshot.documents);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
+  const [isSigningDocument, setIsSigningDocument] = useState(false);
   const documentRequestId = useRef(0);
   const pdfRequestId = useRef(0);
 
@@ -150,7 +153,9 @@ const PatientData: React.FC<PatientDataProps> = ({
     setPdfError(null);
     setShowSOAPNote(false);
     setEditingSoapDoc(null);
+    setEditingSoapData(null);
     setNewVersionSourceDoc(null);
+    setIsLoadingSoapDocument(false);
     setShowPatientInstructions(false);
     setEditingPatientInstructionsDoc(null);
     setNewVersionSourcePatientInstructionsDoc(null);
@@ -214,15 +219,15 @@ const PatientData: React.FC<PatientDataProps> = ({
     setDiagnosesError(null);
 
     caseDetailService.fetchDiagnoses(selectedInstitution.id, patient.id, resolvedCaseNumber)
-      .then((descriptions) => {
+      .then((caseDiagnoses) => {
         if (!active) return;
-        setDiagnoses(descriptions.map((description, index) => ({
+        setDiagnoses(caseDiagnoses.map(({ description, type }, index) => ({
           id: `${patient.id}-${resolvedCaseNumber}-sap-diagnosis-${index}`,
           code: '',
           description,
           date: '',
           status: 'Active',
-          type: 'Treatment Diagnosis',
+          type,
           markers: [],
         })));
       })
@@ -367,19 +372,54 @@ const PatientData: React.FC<PatientDataProps> = ({
 
   const handleCreateSOAP = () => {
     setEditingSoapDoc(null);
+    setEditingSoapData(null);
     setNewVersionSourceDoc(null);
     setShowSOAPNote(true);
   };
 
-  const handleEditSOAP = (doc: ClinicalDocument) => {
+  const handleEditSOAP = async (doc: ClinicalDocument) => {
     setNewVersionSourceDoc(null);
     setEditingSoapDoc(doc);
+    if (isLiveSapSession && doc.sapDocumentKeys) {
+      setDocumentsError(null);
+      setEditingSoapData(null);
+      setIsLoadingSoapDocument(true);
+      try {
+        const soapData = await sapDocumentService.fetchSoapDocument(
+          selectedInstitution?.id || '',
+          doc.sapDocumentKeys,
+        );
+        const diagnosisDescriptions = new Map(
+          diagnosisSearchData.map((diagnosis) => [diagnosis.code.toLowerCase(), diagnosis.description]),
+        );
+        setEditingSoapData({
+          ...soapData,
+          icdDiagnoses: soapData.icdDiagnoses.map((diagnosis) => ({
+            ...diagnosis,
+            description:
+              diagnosis.description !== diagnosis.code
+                ? diagnosis.description
+                : diagnosisDescriptions.get(diagnosis.code.toLowerCase()) || diagnosis.description,
+          })),
+        });
+        setShowSOAPNote(true);
+      } catch (error: unknown) {
+        setEditingSoapDoc(null);
+        setDocumentsError(error instanceof Error ? error.message : 'Unable to load the SOAP document from SAP.');
+      } finally {
+        setIsLoadingSoapDocument(false);
+      }
+      return;
+    }
+
+    setEditingSoapData(parseSoapDocumentXml(doc.xmlContent));
     setShowSOAPNote(true);
   };
 
   const handleNewSOAPVersion = (doc: ClinicalDocument) => {
     if (!isLatestVersionedDocument(doc, documents)) return;
     setEditingSoapDoc(null);
+    setEditingSoapData(null);
     setNewVersionSourceDoc(doc);
     setShowSOAPNote(true);
   };
@@ -472,6 +512,7 @@ const PatientData: React.FC<PatientDataProps> = ({
         patient.id,
         resolvedCaseNumber,
         data,
+        newVersionSourceDoc?.sapDocumentKeys,
       );
     }
 
@@ -498,6 +539,17 @@ const PatientData: React.FC<PatientDataProps> = ({
       });
     };
 
+    if (isLiveSapSession) {
+      syncSoapDiagnosesToChart();
+      setEditingSoapDoc(null);
+      setEditingSoapData(null);
+      setNewVersionSourceDoc(null);
+      setShowSOAPNote(false);
+      handleClosePDF();
+      handlePatientTabChange('documents');
+      return;
+    }
+
     if (editingSoapDoc) {
       const version = getSoapDocumentVersion(editingSoapDoc);
       const updatedDoc: ClinicalDocument = {
@@ -509,6 +561,7 @@ const PatientData: React.FC<PatientDataProps> = ({
       setDocuments((prev) => prev.map((doc) => (doc.id === editingSoapDoc.id ? updatedDoc : doc)));
       syncSoapDiagnosesToChart();
       setEditingSoapDoc(null);
+      setEditingSoapData(null);
       setShowSOAPNote(false);
       setViewingPDFDoc(updatedDoc);
       return;
@@ -560,7 +613,26 @@ const PatientData: React.FC<PatientDataProps> = ({
     setViewingPDFDoc(newDoc);
   };
 
-  const handleSignDocument = (doc: ClinicalDocument) => {
+  const handleSignDocument = async (doc: ClinicalDocument) => {
+    if (isLiveSapSession) {
+      setDocumentsError(null);
+      if (!doc.sapDocumentKeys) {
+        setDocumentsError('SAP document identifiers are unavailable; unable to sign the document.');
+        return;
+      }
+
+      setIsSigningDocument(true);
+      try {
+        await sapDocumentService.signDocument(doc.sapDocumentKeys);
+        handlePatientTabChange('documents');
+      } catch (error: unknown) {
+        setDocumentsError(error instanceof Error ? error.message : 'Unable to sign the document in SAP.');
+      } finally {
+        setIsSigningDocument(false);
+      }
+      return;
+    }
+
     setDocuments((prev) =>
       prev.map((item) => (item.id === doc.id ? { ...item, status: 'Signed' as const } : item)),
     );
@@ -884,6 +956,7 @@ const PatientData: React.FC<PatientDataProps> = ({
         isOpen={showSOAPNote}
         onClose={() => {
           setEditingSoapDoc(null);
+          setEditingSoapData(null);
           setNewVersionSourceDoc(null);
           setShowSOAPNote(false);
         }}
@@ -893,9 +966,10 @@ const PatientData: React.FC<PatientDataProps> = ({
         diagnosisSearchError={diagnosisSearchError}
         isLiveSapSession={isLiveSapSession}
         initialData={
-          editingSoapDoc || newVersionSourceDoc
+          editingSoapData ??
+          (editingSoapDoc || newVersionSourceDoc
             ? parseSoapDocumentXml((editingSoapDoc || newVersionSourceDoc)!.xmlContent)
-            : null
+            : null)
         }
         formMode={newVersionSourceDoc ? 'newVersion' : editingSoapDoc ? 'edit' : 'create'}
         versionNumber={
@@ -938,6 +1012,31 @@ const PatientData: React.FC<PatientDataProps> = ({
         }
         onSave={handleSavePatientInstructions}
       />
+
+      {isSigningDocument && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+        >
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-2xl">
+            <Loader2 size={22} className="animate-spin text-indigo-600" />
+            <span className="text-sm font-semibold text-slate-700">Signing...</span>
+          </div>
+        </div>
+      )}
+      {isLoadingSoapDocument && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+        >
+          <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-2xl">
+            <Loader2 size={22} className="animate-spin text-indigo-600" />
+            <span className="text-sm font-semibold text-slate-700">Loading SOAP document...</span>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
@@ -1228,13 +1327,22 @@ const renderDocumentActions = (
   onViewXML: (doc: ClinicalDocument) => void,
 ) => {
   const isStructured = isSoapDocument(doc) || isPatientInstructionsDocument(doc);
-  const canEdit = isStructured && doc.status !== 'Signed' && !readOnly;
+  const statusText = (doc.statusLabel || doc.status).trim().toLowerCase();
+  const isInProcess = statusText === 'in process';
+  const isReviewStatus = statusText.includes('review');
+  const canEdit =
+    isStructured &&
+    (isInProcess || (doc.status !== 'Signed' && !isReviewStatus)) &&
+    !readOnly;
+  const canCreateSapVersion =
+    doc.sapDocumentKeys?.documentType === 'CAD' &&
+    ['signed', 'reviewed'].includes(doc.statusLabel?.trim().toLowerCase() || '');
   const canCreateNewVersion =
     isStructured &&
-    doc.status === 'Signed' &&
+    (doc.sapDocumentKeys ? canCreateSapVersion : doc.status === 'Signed') &&
     !readOnly &&
     isLatestVersionedDocument(doc, allDocuments);
-  const canSign = isStructured && doc.status === 'Reviewed' && !readOnly;
+  const canSign = isStructured && isInProcess && !readOnly;
   const opensPdf = doc.hasPDF || isStructured;
 
   return (
@@ -1272,16 +1380,18 @@ const renderDocumentActions = (
           }}
         />
       )}
-      <DocumentActionButton
-        label={opensPdf ? 'View PDF' : 'XML View'}
-        icon={<Eye size={12} />}
-        variant="primary"
-        onClick={(e) => {
-          e.stopPropagation();
-          if (opensPdf) onViewPDF(doc);
-          else onViewXML(doc);
-        }}
-      />
+      {!isInProcess && (
+        <DocumentActionButton
+          label={opensPdf ? 'View PDF' : 'XML View'}
+          icon={<Eye size={12} />}
+          variant="primary"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (opensPdf) onViewPDF(doc);
+            else onViewXML(doc);
+          }}
+        />
+      )}
     </div>
   );
 };
@@ -1289,19 +1399,53 @@ const renderDocumentActions = (
 const DocumentStatusBadge: React.FC<{
   status: ClinicalDocument['status'];
   label?: string;
-}> = ({ status, label }) => (
-  <span
-    className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-widest ${
-      status === 'Signed'
-        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-        : status === 'Reviewed'
-          ? 'border-blue-200 bg-blue-50 text-blue-700'
-          : 'border-amber-200 bg-amber-50 text-amber-700'
-    }`}
-  >
-    {label || status}
-  </span>
-);
+}> = ({ status, label }) => {
+  const isInProcess = label?.trim().toLowerCase() === 'in process';
+  const colorClass = isInProcess
+    ? 'border-amber-200 bg-amber-50 text-amber-700'
+    : status === 'Signed'
+      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
+      : status === 'Reviewed'
+        ? 'border-blue-200 bg-blue-50 text-blue-700'
+        : 'border-amber-200 bg-amber-50 text-amber-700';
+
+  return (
+    <span
+      className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[8px] font-bold uppercase tracking-widest ${colorClass}`}
+    >
+      {label || status}
+    </span>
+  );
+};
+
+const getDocumentTimestamp = (doc: ClinicalDocument): number | undefined => {
+  const yearFirstDate = doc.date.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  const dayFirstDate = doc.date.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+  const year = Number(yearFirstDate?.[1] || dayFirstDate?.[3]);
+  const month = Number(yearFirstDate?.[2] || dayFirstDate?.[2]);
+  const day = Number(yearFirstDate?.[3] || dayFirstDate?.[1]);
+  if (!yearFirstDate && !dayFirstDate) return undefined;
+
+  const time = doc.time.match(/^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(AM|PM)?$/i);
+  let hours = time ? Number(time[1]) : 0;
+  const minutes = time ? Number(time[2]) : 0;
+  if (time?.[3]) {
+    if (hours < 1 || hours > 12) return undefined;
+    hours = (hours % 12) + (time[3].toUpperCase() === 'PM' ? 12 : 0);
+  }
+  if (hours > 23 || minutes > 59) return undefined;
+
+  const timestamp = Date.UTC(year, month - 1, day, hours, minutes);
+  const parsedDate = new Date(timestamp);
+  if (
+    parsedDate.getUTCFullYear() !== year ||
+    parsedDate.getUTCMonth() !== month - 1 ||
+    parsedDate.getUTCDate() !== day
+  ) {
+    return undefined;
+  }
+  return timestamp;
+};
 
 const DocumentsModule = ({
   documents,
@@ -1334,7 +1478,18 @@ const DocumentsModule = ({
 }) => {
   const isInpatientCase = caseType === 'Inpatient';
   const [expandedVersionedGroups, setExpandedVersionedGroups] = useState<Set<string>>(new Set());
-  const displayItems = useMemo(() => organizeDocumentsForDisplay(documents), [documents]);
+  const displayItems = useMemo(() => {
+    const items = organizeDocumentsForDisplay(documents);
+    return items.sort((a, b) => {
+      const aDocument = a.type === 'document' ? a.doc : a.latest;
+      const bDocument = b.type === 'document' ? b.doc : b.latest;
+      const aTimestamp = getDocumentTimestamp(aDocument);
+      const bTimestamp = getDocumentTimestamp(bDocument);
+      if (aTimestamp === undefined) return bTimestamp === undefined ? 0 : 1;
+      if (bTimestamp === undefined) return -1;
+      return bTimestamp - aTimestamp;
+    });
+  }, [documents]);
 
   const versionedGroupKey = (kind: string, groupId: string) => `${kind}::${groupId}`;
 
@@ -1372,8 +1527,15 @@ const DocumentsModule = ({
   const documentOpensPdf = (doc: ClinicalDocument) =>
     doc.hasPDF || isSoapDocument(doc) || isPatientInstructionsDocument(doc);
 
+  const getDisplayVersion = (doc: ClinicalDocument, isHistorical: boolean) => {
+    const sapVersion = doc.sapDocumentKeys?.documentVersion;
+    if (sapVersion !== undefined) return /^0+$/.test(sapVersion) ? undefined : sapVersion;
+    return isHistorical ? String(getDocumentVersion(doc)) : undefined;
+  };
+
   const renderMobileDoc = (doc: ClinicalDocument, isHistorical = false) => {
     const opensPdf = documentOpensPdf(doc);
+    const displayVersion = getDisplayVersion(doc, isHistorical);
     return (
       <div
         key={doc.id}
@@ -1386,9 +1548,9 @@ const DocumentsModule = ({
               <div className={`text-sm font-semibold tracking-tight ${isHistorical ? 'text-slate-600' : 'text-slate-800'}`}>
                 {doc.description}
               </div>
-              {isHistorical && (
+              {displayVersion && (
                 <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                  v{getDocumentVersion(doc)}
+                  v{displayVersion}
                 </span>
               )}
             </div>
@@ -1407,6 +1569,7 @@ const DocumentsModule = ({
 
   const renderDesktopRow = (doc: ClinicalDocument, isHistorical = false) => {
     const opensPdf = documentOpensPdf(doc);
+    const displayVersion = getDisplayVersion(doc, isHistorical);
     return (
       <tr
         key={doc.id}
@@ -1430,9 +1593,9 @@ const DocumentsModule = ({
             <div className={`text-sm font-semibold tracking-tight ${isHistorical ? 'text-slate-600' : 'text-slate-800'}`}>
               {doc.description}
             </div>
-            {isHistorical && (
+            {displayVersion && (
               <span className="text-[8px] font-bold uppercase tracking-widest text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
-                v{getDocumentVersion(doc)}
+                v{displayVersion}
               </span>
             )}
           </div>

@@ -2,14 +2,36 @@ import { ClinicalDocument } from '../types';
 import { isPatientInstructionsDocument } from './patientInstructionsXml';
 import { isSoapDocument } from './soapDocumentXml';
 
-export type VersionedDocumentKind = 'soap' | 'patient-instructions';
+export type VersionedDocumentKind = 'soap' | 'patient-instructions' | 'sap';
 
-export const resolveDocumentGroupId = (doc: ClinicalDocument) =>
-  doc.documentGroupId || doc.soapDocumentGroupId || doc.id;
+const hasSapDocumentVersion = (
+  doc: ClinicalDocument,
+): doc is ClinicalDocument & { sapDocumentKeys: NonNullable<ClinicalDocument['sapDocumentKeys']> } => {
+  const keys = doc.sapDocumentKeys;
+  return !!(
+    keys?.documentType &&
+    keys.documentNumber &&
+    /^\d+$/.test(keys.documentVersion) &&
+    keys.documentPart
+  );
+};
 
-export const getDocumentVersion = (doc: ClinicalDocument) => doc.version || 1;
+export const resolveDocumentGroupId = (doc: ClinicalDocument) => {
+  if (hasSapDocumentVersion(doc)) {
+    const { documentType, documentNumber, documentPart } = doc.sapDocumentKeys;
+    return `sap:${JSON.stringify([documentType, documentNumber, documentPart])}`;
+  }
+  return doc.documentGroupId || doc.soapDocumentGroupId || doc.id;
+};
+
+export const getDocumentVersion = (doc: ClinicalDocument) => {
+  const sapVersion = doc.sapDocumentKeys?.documentVersion;
+  if (sapVersion && /^\d+$/.test(sapVersion)) return Number(sapVersion);
+  return doc.version || 1;
+};
 
 export const getVersionedDocumentKind = (doc: ClinicalDocument): VersionedDocumentKind | null => {
+  if (hasSapDocumentVersion(doc)) return 'sap';
   if (isSoapDocument(doc)) return 'soap';
   if (isPatientInstructionsDocument(doc)) return 'patient-instructions';
   return null;

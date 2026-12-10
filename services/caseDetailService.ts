@@ -1,4 +1,5 @@
 import { sapAuthService } from './sapAuthService';
+import { DiagnosisType } from '../types';
 
 type SapRecord = Record<string, unknown>;
 
@@ -14,7 +15,12 @@ export interface PatientCaseDetail {
 }
 
 const inFlightRequests = new Map<string, Promise<PatientCaseDetail[]>>();
-const inFlightDiagnosisRequests = new Map<string, Promise<string[]>>();
+const inFlightDiagnosisRequests = new Map<string, Promise<CaseDiagnosis[]>>();
+
+export interface CaseDiagnosis {
+  description: string;
+  type: DiagnosisType;
+}
 
 const getRecordList = (payload: unknown): SapRecord[] => {
   if (!payload || typeof payload !== 'object') return [];
@@ -46,6 +52,31 @@ const getOptionalField = (record: SapRecord, fields: string[]): string | undefin
     if (key) return getField(record, key);
   }
   return undefined;
+};
+
+const isSapFlagEnabled = (record: SapRecord, field: string): boolean => {
+  const key = Object.keys(record).find((candidate) => candidate.toLowerCase() === field.toLowerCase());
+  const value = key ? record[key] : undefined;
+  if (value === true || value === 1) return true;
+  return typeof value === 'string' && ['X', 'TRUE', '1', 'YES'].includes(value.trim().toUpperCase());
+};
+
+const getDiagnosisType = (record: SapRecord): DiagnosisType => {
+  const flags: Array<[string, DiagnosisType]> = [
+    ['Ewdia', 'Referral Diagnosis'],
+    ['Bhdia', 'Treatment Diagnosis'],
+    ['Afdia', 'Admitting'],
+    ['Endia', 'Discharge'],
+    ['Fhdia', 'Dept. Main Diagnosis'],
+    ['Khdia', 'Primary Diagnosis'],
+    ['Opdia', 'Post-Operative'],
+    ['Ardia', 'Working Diagnosis'],
+    ['Podia', 'Pre-Operative'],
+    ['Tudia', 'Cause of Death'],
+    ['Diabz', 'Chronic'],
+  ];
+
+  return flags.find(([field]) => isSapFlagEnabled(record, field))?.[1] || 'Unknown';
 };
 
 const formatSapDate = (value: string): string => {
@@ -149,7 +180,7 @@ const loadCaseDiagnoses = async (
   patientId: string,
   caseNumber: string,
   sapClient: string,
-): Promise<string[]> => {
+): Promise<CaseDiagnosis[]> => {
   const escapeODataValue = (value: string) => value.replace(/'/g, "''");
   const filter = [
     `Einri='${escapeODataValue(institutionId)}'`,
@@ -169,11 +200,19 @@ const loadCaseDiagnoses = async (
     throw new Error('SAP returned an error while loading case diagnoses.');
   }
 
-  return Array.from(new Set(
-    getRecordList(payload)
-      .map((diagnosis) => getField(diagnosis, 'DiagDesc'))
-      .filter(Boolean),
-  ));
+  const diagnoses = getRecordList(payload)
+    .map((diagnosis) => ({
+      description: getField(diagnosis, 'DiagDesc'),
+      type: getDiagnosisType(diagnosis),
+    }))
+    .filter((diagnosis) => diagnosis.description);
+
+  return Array.from(
+    new Map(diagnoses.map((diagnosis) => [
+      JSON.stringify([diagnosis.description, diagnosis.type]),
+      diagnosis,
+    ])).values(),
+  );
 };
 
 export const caseDetailService = {
@@ -197,7 +236,7 @@ export const caseDetailService = {
     return request;
   },
 
-  fetchDiagnoses(institutionId: string, patientId: string, caseNumber: string): Promise<string[]> {
+  fetchDiagnoses(institutionId: string, patientId: string, caseNumber: string): Promise<CaseDiagnosis[]> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
     if (!institutionId.trim() || !patientId.trim() || !caseNumber.trim()) {

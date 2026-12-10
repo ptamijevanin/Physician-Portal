@@ -37,6 +37,58 @@ const getField = (record: SapRecord, fields: string[]): string => {
   return value === null || value === undefined ? '' : String(value).trim();
 };
 
+const getSapErrorMessage = (payload: unknown): string | undefined => {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const error = 'error' in payload ? payload.error : payload;
+  if (!error || typeof error !== 'object') return undefined;
+
+  const message = 'message' in error ? error.message : undefined;
+  if (typeof message === 'string' && message.trim()) return message.trim();
+  if (message && typeof message === 'object' && 'value' in message &&
+    typeof message.value === 'string' && message.value.trim()) {
+    return message.value.trim();
+  }
+
+  const innerError = 'innererror' in error ? error.innererror : undefined;
+  if (innerError && typeof innerError === 'object' && 'errordetails' in innerError &&
+    Array.isArray(innerError.errordetails)) {
+    const detail = innerError.errordetails.find(
+      (item): item is { message: string } =>
+        !!item && typeof item === 'object' && 'message' in item &&
+        typeof item.message === 'string' && !!item.message.trim(),
+    );
+    if (detail) return detail.message.trim();
+  }
+
+  return undefined;
+};
+
+const readSapErrorMessage = async (response: Response): Promise<string | undefined> => {
+  const body = await response.text();
+  const trimmedBody = body.trim();
+  if (!trimmedBody) return undefined;
+
+  const contentType = response.headers.get('content-type')?.toLowerCase() || '';
+  if (contentType.includes('json') || trimmedBody.startsWith('{')) {
+    try {
+      const message = getSapErrorMessage(JSON.parse(trimmedBody) as unknown);
+      if (message) return message;
+    } catch {
+      // Fall through to XML or plain-text handling.
+    }
+  }
+
+  if (contentType.includes('xml') || trimmedBody.startsWith('<')) {
+    const parsed = new DOMParser().parseFromString(trimmedBody, 'application/xml');
+    const message = Array.from(parsed.getElementsByTagName('*'))
+      .find((element) => element.localName.toLowerCase() === 'message')
+      ?.textContent?.trim();
+    if (message) return message;
+  }
+
+  return trimmedBody;
+};
+
 const escapeODataValue = (value: string) => value.replace(/'/g, "''");
 
 const formatDate = (value: string): string => {
@@ -113,6 +165,36 @@ const mapDocument = (record: SapRecord, index: number): ClinicalDocument => {
   };
 };
 
+const mapSoapDocumentData = (record: SapRecord): SOAPDocumentData => {
+  const diagnosisField = Object.keys(record).find(
+    (field) => field.toLowerCase() === 'soaptosoapdiagnosis',
+  );
+  const diagnosisRecords = getRecordList({
+    d: diagnosisField ? record[diagnosisField] : undefined,
+  });
+  const complaints = getField(record, ['Complaints'])
+    .split(/\r?\n/)
+    .map((complaint) => complaint.trim())
+    .filter(Boolean);
+
+  return {
+    purposeOfVisit: getField(record, ['Purposeofvisit', 'PurposeOfVisit']),
+    complaints,
+    subjective: getField(record, ['Subjective']),
+    objective: getField(record, ['Objective']),
+    assessment: getField(record, ['Assessment']),
+    plan: getField(record, ['Plan']),
+    icdDiagnoses: diagnosisRecords.map((diagnosis) => {
+      const code = getField(diagnosis, ['Dkey1', 'DiagnosisCode', 'ICDCode', 'Code']);
+      return {
+        code,
+        description:
+          getField(diagnosis, ['Dtext', 'DiagnosisDescription', 'Description', 'Text']) || code,
+      };
+    }).filter((diagnosis) => diagnosis.code),
+  };
+};
+
 const readPdfBlob = async (response: Response): Promise<Blob> => {
   const contentType = response.headers.get('content-type')?.toLowerCase() || '';
   if (contentType.includes('application/pdf')) return response.blob();
@@ -143,11 +225,76 @@ const readPdfBlob = async (response: Response): Promise<Blob> => {
 };
 
 export const sapDocumentService = {
+  async fetchSoapDocument(
+    institutionId: string,
+    keys: SapDocumentKeys,
+  ): Promise<SOAPDocumentData> {
+    const session = sapAuthService.getSession();
+    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    if (!institutionId.trim() || Object.values(keys).some((value) => !value.trim())) {
+      throw new Error('An institution and complete SAP document identifiers are required to load the SOAP document.');
+    }
+
+    const filter = [
+      `Einri eq '${escapeODataValue(institutionId.trim())}'`,
+      `Dokar eq '${escapeODataValue(keys.documentType)}'`,
+      `Doknr eq '${escapeODataValue(keys.documentNumber)}'`,
+      `Dokvr eq '${escapeODataValue(keys.documentVersion)}'`,
+      `Doktl eq '${escapeODataValue(keys.documentPart)}'`,
+    ].join(' and ');
+    const response = await sapAuthService.fetchOData(
+      `SOAPDataSet?$filter=${encodeURIComponent(filter)}&$expand=SOAPtoSOAPDiagnosis&$format=json&sap-client=${sapAuthService.getSapClient()}`,
+    );
+    if (!response.ok) {
+      const sapMessage = await readSapErrorMessage(response);
+      throw new Error(sapMessage || `Unable to load the SOAP document from SAP (HTTP ${response.status}).`);
+    }
+
+    const payload: unknown = await response.json();
+    if (payload && typeof payload === 'object' && 'error' in payload) {
+      throw new Error(getSapErrorMessage(payload) || 'SAP returned an error while loading the SOAP document.');
+    }
+
+    const record = getRecordList(payload)[0];
+    if (!record) throw new Error('SAP returned no SOAP document data.');
+    return mapSoapDocumentData(record);
+  },
+
+  async signDocument(keys: SapDocumentKeys): Promise<void> {
+    const session = sapAuthService.getSession();
+    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    if (Object.values(keys).some((value) => !value.trim())) {
+      throw new Error('SAP document identifiers are incomplete; unable to sign the document.');
+    }
+
+    await sapAuthService.refreshCsrfToken();
+
+    const functionParameters = new URLSearchParams({
+      DOKAR: `'${escapeODataValue(keys.documentType)}'`,
+      DOKNR: `'${escapeODataValue(keys.documentNumber)}'`,
+      DOKVR: `'${escapeODataValue(keys.documentVersion)}'`,
+      DOKTL: `'${escapeODataValue(keys.documentPart)}'`,
+      'sap-client': sapAuthService.getSapClient(),
+    });
+    const response = await sapAuthService.fetchOData(
+      `SignDocument?${functionParameters.toString()}`,
+      {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+      },
+    );
+    if (!response.ok) {
+      const sapMessage = await readSapErrorMessage(response);
+      throw new Error(sapMessage || `Unable to sign the document in SAP (HTTP ${response.status}).`);
+    }
+  },
+
   async saveSoapDocument(
     institutionId: string,
     patientId: string,
     caseNumber: string,
     data: SOAPDocumentData,
+    sourceDocumentKeys?: SapDocumentKeys,
   ): Promise<void> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
@@ -166,6 +313,14 @@ export const sapDocumentService = {
           Einri: institutionId.trim(),
           Patnr: patientId.trim(),
           Falnr: caseNumber.trim(),
+          ...(sourceDocumentKeys
+            ? {
+                Dokar: sourceDocumentKeys.documentType,
+                Doknr: sourceDocumentKeys.documentNumber,
+                Dokvr: sourceDocumentKeys.documentVersion,
+                Doktl: sourceDocumentKeys.documentPart,
+              }
+            : {}),
           Purposeofvisit: data.purposeOfVisit,
           Complaints: data.complaints.join('\n'),
           Subjective: data.subjective,
@@ -236,7 +391,8 @@ export const sapDocumentService = {
       { headers: { Accept: 'application/pdf, application/json' } },
     );
     if (!response.ok) {
-      throw new Error(`Unable to load the document PDF from SAP (HTTP ${response.status}).`);
+      const sapMessage = await readSapErrorMessage(response);
+      throw new Error(sapMessage || `Unable to load the document PDF from SAP (HTTP ${response.status}).`);
     }
     return readPdfBlob(response);
   },

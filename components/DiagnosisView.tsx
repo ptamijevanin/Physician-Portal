@@ -141,7 +141,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
     if (!isLiveSapSession) setResults([]);
   };
 
-  const diagTypes: Diagnosis['type'][] = ['Admitting', 'Discharge', 'Pre-Operative', 'Post-Operative', 'Referral Diagnosis', 'Treatment Diagnosis', 'Primary Diagnosis', 'Working Diagnosis', 'Dept. Main Diagnosis', 'Cause of Death'];
+  const diagTypes: Diagnosis['type'][] = ['Admitting', 'Discharge', 'Pre-Operative', 'Post-Operative', 'Referral Diagnosis', 'Treatment Diagnosis', 'Primary Diagnosis', 'Working Diagnosis', 'Dept. Main Diagnosis', 'Cause of Death', 'Unknown'];
   const markerOptions: NonNullable<Diagnosis['markers']>[number][] = ['Confirmed', 'Chronic', 'Secondary'];
 
   const toggleMarker = (marker: NonNullable<Diagnosis['markers']>[number]) => {
