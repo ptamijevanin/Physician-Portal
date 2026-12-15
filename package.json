@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "whisper:server": "python whisper-server/server.py"
+    "whisper:server": "node whisper-server/run-server.mjs"
   },
   "dependencies": {
     "@google/genai": "^1.41.0",

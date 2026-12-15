@@ -14,6 +14,7 @@ dist-ssr
 
 # Local Whisper
 whisper-server/.venv/
+whisper-server/.venv-local/
 whisper-server/__pycache__/
 *.pyc
 

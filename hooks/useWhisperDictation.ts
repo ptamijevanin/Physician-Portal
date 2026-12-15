@@ -27,6 +27,17 @@ const LIVE_TEXT_MAX_MS = 30000;
 const LIVE_TIMEOUT_MS = 25000;
 const FINAL_TIMEOUT_MS = 90000;
 
+const isAudioRecordingSupported = () =>
+  typeof window !== 'undefined' &&
+  window.isSecureContext &&
+  !!window.navigator.mediaDevices?.getUserMedia &&
+  typeof MediaRecorder !== 'undefined';
+
+const getAudioRecordingSupportError = () =>
+  typeof window !== 'undefined' && !window.isSecureContext
+    ? 'Microphone access requires a secure connection (HTTPS) or localhost. Open this app using HTTPS.'
+    : 'Audio recording is not supported in this browser.';
+
 const appendPlainTranscript = (baseText: string, transcript: string) => {
   const cleaned = transcript.trim();
   if (!cleaned) return baseText;
@@ -106,11 +117,7 @@ export const useWhisperDictation = (
   }, [applyVoiceCommands]);
 
   useEffect(() => {
-    setIsSupported(
-      typeof window !== 'undefined' &&
-        !!navigator.mediaDevices?.getUserMedia &&
-        typeof MediaRecorder !== 'undefined',
-    );
+    setIsSupported(isAudioRecordingSupported());
   }, []);
 
   const formatTranscript = useCallback((raw: string) => {
@@ -281,8 +288,8 @@ export const useWhisperDictation = (
       setError(null);
       setLiveHint(null);
 
-      if (!isSupported) {
-        const message = 'Audio recording is not supported in this browser.';
+      if (!isSupported || !isAudioRecordingSupported()) {
+        const message = getAudioRecordingSupportError();
         setError(message);
         setStatus('error');
         alert(message);

@@ -65,13 +65,20 @@ export const transcribeAudioWithWhisper = async (
 
   if (!response.ok) {
     let detail = '';
+    const responseText = await response.text();
     try {
-      const errorBody = await response.json();
+      const errorBody = JSON.parse(responseText) as {
+        detail?: string;
+        error?: { message?: string };
+      };
       detail = errorBody?.detail || errorBody?.error?.message || JSON.stringify(errorBody);
     } catch {
-      detail = await response.text();
+      detail = responseText;
     }
-    throw new Error(detail || `Whisper transcription failed (${response.status}). ${serverStartHint}`);
+    throw new Error(
+      detail ||
+        `Whisper server returned HTTP ${response.status}. Check the Whisper server logs and proxy configuration.`,
+    );
   }
 
   const payload = (await response.json()) as { text?: string };

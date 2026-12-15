@@ -512,7 +512,7 @@ const PatientData: React.FC<PatientDataProps> = ({
         patient.id,
         resolvedCaseNumber,
         data,
-        newVersionSourceDoc?.sapDocumentKeys,
+        editingSoapDoc?.sapDocumentKeys || newVersionSourceDoc?.sapDocumentKeys,
       );
     }
 

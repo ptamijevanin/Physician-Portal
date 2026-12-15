@@ -12,6 +12,8 @@ View your app in AI Studio: https://ai.studio/apps/614b4618-e09c-4cfa-bb06-700bc
 
 **Prerequisites:** Node.js, and for dictation: Python + ffmpeg (see `whisper-server/README.md`)
 
+Microphone dictation requires a secure browser context: serve the app over HTTPS, or use `localhost` during development. Browsers block microphone access on plain HTTP origins such as a LAN IP address.
+
 1. Install dependencies: `npm install`
 2. Optional AI features: set `GEMINI_API_KEY` in `.env.local`
 3. Local Whisper dictation (Progress Notes / SOAP):
