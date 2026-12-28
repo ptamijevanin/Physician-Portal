@@ -158,7 +158,7 @@ const Layout: React.FC<LayoutProps> = ({
 
   const menuItems = [
     { id: ViewType.DASHBOARD, label: 'Dashboard', icon: LayoutDashboard },
-    { id: ViewType.AGENDA, label: 'Agenda', icon: CalendarDays },
+    { id: ViewType.AGENDA, label: 'Outpatient Agenda', icon: CalendarDays },
     { id: ViewType.MY_PATIENTS, label: 'Active patients', icon: Users },
   ];
 

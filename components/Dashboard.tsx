@@ -803,7 +803,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           </div>
           <div className="min-w-0">
             <div className={`text-lg sm:text-xl font-semibold tracking-tight ${activeTab === 'today' ? 'text-white' : 'text-slate-800'}`}>{stats.upcoming}</div>
-            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'today' ? 'text-blue-100' : 'text-slate-400'}`}>Upcoming</div>
+            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'today' ? 'text-blue-100' : 'text-slate-400'}`}>Upcoming Outpatient Appointments</div>
           </div>
         </button>
         
@@ -820,7 +820,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           </div>
           <div className="min-w-0">
             <div className={`text-lg sm:text-xl font-semibold tracking-tight ${activeTab === 'outpatient' ? 'text-white' : 'text-slate-800'}`}>{stats.total}</div>
-            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'outpatient' ? 'text-emerald-100' : 'text-slate-400'}`}>Outpatient</div>
+            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'outpatient' ? 'text-emerald-100' : 'text-slate-400'}`}>Outpatient Cases</div>
           </div>
         </button>
         
@@ -837,7 +837,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           </div>
           <div className="min-w-0">
             <div className={`text-lg sm:text-xl font-semibold tracking-tight ${activeTab === 'noshow' ? 'text-white' : 'text-slate-800'}`}>{stats.noshow}</div>
-            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'noshow' ? 'text-rose-100' : 'text-slate-400'}`}>No Show</div>
+            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'noshow' ? 'text-rose-100' : 'text-slate-400'}`}>No Show Outpatient Appointments</div>
           </div>
         </button>
 
@@ -854,7 +854,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           </div>
           <div className="min-w-0">
             <div className={`text-lg sm:text-xl font-semibold tracking-tight ${activeTab === 'inpatient' ? 'text-white' : 'text-slate-800'}`}>{stats.inpatient}</div>
-            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'inpatient' ? 'text-slate-400' : 'text-slate-400'}`}>Inpatients</div>
+            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'inpatient' ? 'text-slate-400' : 'text-slate-400'}`}>Inpatient Cases</div>
           </div>
         </button>
       </div>

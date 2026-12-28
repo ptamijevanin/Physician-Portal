@@ -17,13 +17,23 @@ interface CaseDetails {
 
 interface MedicationModuleProps {
   medications: Medication[];
+  medicationsLoading?: boolean;
+  medicationsError?: string | null;
   onUpdate: (medications: Medication[]) => void;
   patient: Patient;
   caseDetails: CaseDetails;
   readOnly?: boolean;
 }
 
-const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpdate, patient, caseDetails, readOnly }) => {
+const MedicationModule: React.FC<MedicationModuleProps> = ({
+  medications,
+  medicationsLoading = false,
+  medicationsError = null,
+  onUpdate,
+  patient,
+  caseDetails,
+  readOnly,
+}) => {
   const { requestDelete, ConfirmDeleteDialog } = useConfirmDelete();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<any[]>([]);
@@ -143,15 +153,16 @@ const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpda
     closeAddModal();
   };
 
-  const getMedicationStatus = (validityDate?: string) => {
-    if (!validityDate) return 'Signed';
+  const getMedicationStatus = (medication: Medication) => {
+    if (medication.statusLabel) return medication.status;
+    if (!medication.validityDate) return medication.status;
     const now = new Date();
-    const validity = new Date(validityDate);
+    const validity = new Date(medication.validityDate);
     return validity > now ? 'Signed' : 'Completed';
   };
 
   const activeMedications = useMemo(
-    () => medications.filter((med) => getMedicationStatus(med.validityDate) === 'Signed'),
+    () => medications.filter((med) => ['Active', 'Signed'].includes(getMedicationStatus(med))),
     [medications],
   );
 
@@ -262,9 +273,16 @@ const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpda
         )}
 
         <div className="space-y-2 max-h-[520px] overflow-y-auto custom-scrollbar">
-          {medications.length > 0 ? medications.map((med) => {
-            const isActive = getMedicationStatus(med.validityDate) === 'Signed';
-            const status = getMedicationStatus(med.validityDate);
+          {medicationsLoading ? (
+            <p role="status" className="flex items-center gap-2 py-4 text-xs font-medium text-slate-500">
+              <Loader2 size={14} className="animate-spin" />
+              Loading medications from SAP...
+            </p>
+          ) : medicationsError ? (
+            <p role="alert" className="py-4 text-xs font-medium text-rose-600">{medicationsError}</p>
+          ) : medications.length > 0 ? medications.map((med) => {
+            const status = getMedicationStatus(med);
+            const isActive = status === 'Active' || status === 'Signed';
             return (
               <div
                 key={med.id}
@@ -283,7 +301,7 @@ const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpda
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 min-w-0 flex-1">
                       <span className="text-slate-700 shrink-0">{med.name}</span>
                       <span className="text-slate-600 sm:ml-2 truncate">
-                        {med.dosage} — {med.frequency}
+                        {[med.dosage, med.frequency].filter(Boolean).join(' — ')}
                       </span>
                     </div>
                   </div>
@@ -301,15 +319,12 @@ const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpda
                 <div className="flex flex-wrap items-center gap-2 mt-1.5 pl-5">
                   <span
                     className={`px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase tracking-wider ${
-                      status === 'Signed'
+                      status === 'Signed' || status === 'Active'
                         ? 'bg-blue-50 text-blue-700 border-blue-100'
                         : 'bg-slate-100 text-slate-500 border-slate-200'
                     }`}
                   >
-                    {status}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-md border border-slate-200 bg-white text-[10px] font-medium text-slate-500 uppercase tracking-wider">
-                    {med.route}
+                    {med.statusLabel || status}
                   </span>
                   {med.genericName && med.genericName !== med.name && (
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider truncate max-w-[140px]">
@@ -317,7 +332,7 @@ const MedicationModule: React.FC<MedicationModuleProps> = ({ medications, onUpda
                     </span>
                   )}
                   <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
-                    End: {med.validityDate?.replace('T', ' ') || 'N/A'}
+                    End: {med.validityDateDisplay || med.validityDate?.replace('T', ' ') || 'N/A'}
                   </span>
                   {med.responsibleEmployee && (
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider truncate max-w-[160px]">

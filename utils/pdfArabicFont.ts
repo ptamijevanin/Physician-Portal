@@ -3,7 +3,7 @@ import { ArabicShaper } from 'arabic-persian-reshaper';
 
 export const ARABIC_FONT_NAME = 'Amiri';
 const ARABIC_FONT_FILE = 'Amiri-Regular.ttf';
-const FONT_URL = '/fonts/Amiri-Regular.ttf';
+const FONT_URL = `${import.meta.env.BASE_URL}fonts/${ARABIC_FONT_FILE}`;
 
 let fontBase64Cache: string | null = null;
 let fontLoadPromise: Promise<string> | null = null;

@@ -121,8 +121,10 @@ export interface Medication {
   route: string;
   startDate: string;
   validityDate?: string;
+  validityDateDisplay?: string;
   responsibleEmployee?: string;
   status: 'Active' | 'Discontinued' | 'Completed' | 'Signed';
+  statusLabel?: string;
 }
 
 export type OccupationalGroupCode = 'DOCT' | 'NURS' | 'OTHE' | 'PHYS' | 'PHAR' | 'TRIA' | 'TECH' | 'THER' | 'ITST' | 'DIET' | 'PSYC' | 'SPTH' | 'RTTH' | 'SOWR';

@@ -52,6 +52,8 @@ import { caseDetailService } from '../services/caseDetailService';
 import { physicianOrderService } from '../services/physicianOrderService';
 import { SapInstitution, sapAuthService } from '../services/sapAuthService';
 import { sapDocumentService } from '../services/sapDocumentService';
+import { medicationService } from '../services/medicationService';
+import { clinicalOrderService } from '../services/clinicalOrderService';
 import { diagnosisSearchService, DiagnosisSearchResult } from '../services/diagnosisSearchService';
 import { applyCaseSnapshot, getCaseSnapshot, getDefaultCaseNumber, getPatientCases } from '../utils/patientCaseHistory';
 
@@ -127,14 +129,20 @@ const PatientData: React.FC<PatientDataProps> = ({
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [medications, setMedications] = useState<Medication[]>(() => caseSnapshot.medications);
+  const [medicationsLoading, setMedicationsLoading] = useState(false);
+  const [medicationsError, setMedicationsError] = useState<string | null>(null);
   const [orders, setOrders] = useState<Order[]>(() => caseSnapshot.orders);
   const [clinicalOrders, setClinicalOrders] = useState<ClinicalOrder[]>(() => caseSnapshot.clinicalOrders);
+  const [clinicalOrdersLoading, setClinicalOrdersLoading] = useState(false);
+  const [clinicalOrdersError, setClinicalOrdersError] = useState<string | null>(null);
   const [points, setPoints] = useState<Point[]>(() => caseSnapshot.points);
   const [documents, setDocuments] = useState<ClinicalDocument[]>(() => caseSnapshot.documents);
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
   const [isSigningDocument, setIsSigningDocument] = useState(false);
   const documentRequestId = useRef(0);
+  const medicationRequestId = useRef(0);
+  const clinicalOrderRequestId = useRef(0);
   const pdfRequestId = useRef(0);
 
   useEffect(() => {
@@ -162,10 +170,45 @@ const PatientData: React.FC<PatientDataProps> = ({
     setShowXMLView(false);
     setSelectedXML(null);
     documentRequestId.current += 1;
+    medicationRequestId.current += 1;
+    clinicalOrderRequestId.current += 1;
+    setMedicationsLoading(false);
+    setMedicationsError(null);
+    setClinicalOrdersLoading(false);
+    setClinicalOrdersError(null);
     setDocumentsLoading(false);
     setDocumentsError(null);
     setActiveTab('summary');
   }, [patient.id, resolvedCaseNumber]);
+
+  useEffect(() => {
+    if (!isLiveSapSession) return;
+
+    const requestId = ++medicationRequestId.current;
+    setMedications([]);
+    setMedicationsLoading(true);
+    setMedicationsError(null);
+    medicationService.fetchForCase(
+      selectedInstitution?.id || '',
+      patient.id,
+      resolvedCaseNumber,
+    )
+      .then((loadedMedications) => {
+        if (requestId === medicationRequestId.current) setMedications(loadedMedications);
+      })
+      .catch((error: unknown) => {
+        if (requestId === medicationRequestId.current) {
+          setMedicationsError(error instanceof Error ? error.message : 'Unable to load medications from SAP.');
+        }
+      })
+      .finally(() => {
+        if (requestId === medicationRequestId.current) setMedicationsLoading(false);
+      });
+
+    return () => {
+      if (requestId === medicationRequestId.current) medicationRequestId.current += 1;
+    };
+  }, [patient.id, resolvedCaseNumber, selectedInstitution?.id, isLiveSapSession]);
 
   useEffect(() => {
     const pdfUrl = viewingPDFDoc?.sapDocumentKeys ? viewingPDFDoc.pdfUrl : undefined;
@@ -346,6 +389,27 @@ const PatientData: React.FC<PatientDataProps> = ({
 
   const handlePatientTabChange = (tab: PatientModule) => {
     setActiveTab(tab);
+    if (tab === 'clinical_orders' && isLiveSapSession) {
+      const requestId = ++clinicalOrderRequestId.current;
+      setClinicalOrders([]);
+      setClinicalOrdersLoading(true);
+      setClinicalOrdersError(null);
+      clinicalOrderService.fetchForCase(resolvedCaseNumber, patient.id)
+        .then((loadedOrders) => {
+          if (requestId === clinicalOrderRequestId.current) setClinicalOrders(loadedOrders);
+        })
+        .catch((error: unknown) => {
+          if (requestId === clinicalOrderRequestId.current) {
+            setClinicalOrdersError(error instanceof Error
+              ? error.message
+              : 'Unable to load clinical orders from SAP.');
+          }
+        })
+        .finally(() => {
+          if (requestId === clinicalOrderRequestId.current) setClinicalOrdersLoading(false);
+        });
+      return;
+    }
     if (tab !== 'documents' || !isLiveSapSession) return;
 
     const requestId = ++documentRequestId.current;
@@ -675,6 +739,8 @@ const PatientData: React.FC<PatientDataProps> = ({
           diagnosesLoading={diagnosesLoading}
           diagnosesError={diagnosesError}
           medications={medications}
+          medicationsLoading={medicationsLoading}
+          medicationsError={medicationsError}
           orders={orders}
           ordersLoading={ordersLoading}
           ordersError={ordersError}
@@ -716,13 +782,23 @@ const PatientData: React.FC<PatientDataProps> = ({
       case 'medication': return (
         <MedicationModule
           medications={medications}
+          medicationsLoading={medicationsLoading}
+          medicationsError={medicationsError}
           onUpdate={setMedications}
           patient={patient}
           caseDetails={caseDetails}
           readOnly={!hasActiveCase}
         />
       );
-      case 'clinical_orders': return <ClinicalOrders orders={clinicalOrders} onUpdate={setClinicalOrders} readOnly={!hasActiveCase} />;
+      case 'clinical_orders': return (
+        <ClinicalOrders
+          orders={clinicalOrders}
+          onUpdate={setClinicalOrders}
+          loadingFromSap={clinicalOrdersLoading}
+          sapError={clinicalOrdersError}
+          readOnly={!hasActiveCase}
+        />
+      );
       case 'orders': return (
         <PhysicianOrders
           orders={orders}
@@ -749,6 +825,8 @@ const PatientData: React.FC<PatientDataProps> = ({
           diagnosesLoading={diagnosesLoading}
           diagnosesError={diagnosesError}
           medications={medications}
+          medicationsLoading={medicationsLoading}
+          medicationsError={medicationsError}
           orders={orders}
           ordersLoading={ordersLoading}
           ordersError={ordersError}
@@ -1049,6 +1127,8 @@ interface SummaryViewProps {
   diagnosesLoading: boolean;
   diagnosesError: string | null;
   medications: Medication[];
+  medicationsLoading: boolean;
+  medicationsError: string | null;
   orders: Order[];
   ordersLoading: boolean;
   ordersError: string | null;
@@ -1063,6 +1143,8 @@ const SummaryView: React.FC<SummaryViewProps> = ({
   diagnosesLoading,
   diagnosesError,
   medications,
+  medicationsLoading,
+  medicationsError,
   orders,
   ordersLoading,
   ordersError,
@@ -1229,12 +1311,26 @@ const SummaryView: React.FC<SummaryViewProps> = ({
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Active Medications</h4>
           </div>
           <div className="space-y-2">
-            {medications.length > 0 ? (expanded.medications ? medications : medications.slice(0, SUMMARY_PREVIEW_COUNT)).map((m) => (
+            {medicationsLoading ? (
+              <p role="status" className="text-xs font-medium text-slate-400">Loading medications from SAP...</p>
+            ) : medicationsError ? (
+              <p role="alert" className="text-xs font-medium text-rose-600">{medicationsError}</p>
+            ) : medications.length > 0 ? (expanded.medications ? medications : medications.slice(0, SUMMARY_PREVIEW_COUNT)).map((m) => (
               <div key={m.id} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-                <span className="text-slate-700">{m.name}</span>
-                <span className="text-slate-600 sm:ml-2">{m.dosage} - {m.frequency}</span>
+                <div className="min-w-0">
+                  <span className="text-slate-700">{m.name}</span>
+                  {m.responsibleEmployee && (
+                    <span className="block text-[10px] text-slate-400">{m.responsibleEmployee}</span>
+                  )}
+                </div>
+                <div className="sm:ml-2 text-slate-600 sm:text-right">
+                  <span>{[m.dosage, m.frequency].filter(Boolean).join(' - ')}</span>
+                  <span className="block text-[10px] text-slate-400">
+                    {[m.statusLabel || m.status, m.validityDateDisplay].filter(Boolean).join(' · ')}
+                  </span>
+                </div>
               </div>
-            )) : <p className="text-xs font-medium text-slate-400 italic">No active medications</p>}
+            )) : <p className="text-xs font-medium text-slate-400 italic">No medications found</p>}
             {medications.length > SUMMARY_PREVIEW_COUNT && (
               <button
                 type="button"

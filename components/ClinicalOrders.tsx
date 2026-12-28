@@ -12,6 +12,8 @@ import { useConfirmDelete } from '../hooks/useConfirmDelete';
 interface ClinicalOrdersProps {
   orders: ClinicalOrder[];
   onUpdate: (orders: ClinicalOrder[]) => void;
+  loadingFromSap?: boolean;
+  sapError?: string | null;
   readOnly?: boolean;
 }
 
@@ -46,7 +48,13 @@ const MOCK_ADMISSION_TEMPLATES = [
   { id: 'T5', name: 'Pediatric Admission', unit: 'Pediatrics', reason: 'Pediatric Care' },
 ];
 
-const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({ orders, onUpdate, readOnly }) => {
+const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
+  orders,
+  onUpdate,
+  loadingFromSap = false,
+  sapError = null,
+  readOnly,
+}) => {
   const { requestDelete, ConfirmDeleteDialog } = useConfirmDelete();
   const [activeTab, setActiveTab] = useState<'Laboratory' | 'Radiology'>('Laboratory');
   const [historyTab, setHistoryTab] = useState<'All' | 'Laboratory' | 'Radiology' | 'Admission'>('All');
@@ -272,6 +280,14 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({ orders, onUpdate, readO
           ) : undefined
         }
       />
+
+      {loadingFromSap && (
+        <p role="status" className="flex items-center gap-2 text-sm text-slate-500">
+          <Loader2 size={16} className="animate-spin" />
+          Loading clinical orders from SAP...
+        </p>
+      )}
+      {sapError && <p role="alert" className="text-sm text-rose-700">{sapError}</p>}
 
       {/* Main List */}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
