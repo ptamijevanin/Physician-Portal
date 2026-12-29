@@ -49,6 +49,8 @@ interface LayoutProps {
   currentUser?: string | null;
   selectedInstitution?: SapInstitution | null;
   onChangeInstitution?: () => void;
+  patientDirectoryError?: string | null;
+  onRetryPatientDirectory?: () => void;
 }
 
 const calculateAge = (dob: string) => {
@@ -104,6 +106,8 @@ const Layout: React.FC<LayoutProps> = ({
   currentUser,
   selectedInstitution,
   onChangeInstitution,
+  patientDirectoryError,
+  onRetryPatientDirectory,
 }) => {
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -162,12 +166,13 @@ const Layout: React.FC<LayoutProps> = ({
     { id: ViewType.MY_PATIENTS, label: 'Active patients', icon: Users },
   ];
 
-  const filteredPatients = searchQuery.trim() === '' 
-    ? [] 
-    : patients.filter(p => 
-        p.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-        p.id.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+  const normalizedSearchQuery = searchQuery.trim().toLocaleLowerCase();
+  const filteredPatients = normalizedSearchQuery
+    ? patients.filter((patient) =>
+        patient.name.toLocaleLowerCase().includes(normalizedSearchQuery) ||
+        patient.id.toLocaleLowerCase().includes(normalizedSearchQuery),
+      )
+    : [];
 
   const showPatientHeader = selectedPatient && (activeView === ViewType.PATIENT_DATA);
 
@@ -238,18 +243,22 @@ const Layout: React.FC<LayoutProps> = ({
                 placeholder="Find a patient..." 
                 className="w-full min-w-0 pl-10 pr-3 py-2 bg-slate-100/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all border border-transparent focus:bg-white focus:border-emerald-100"
               />
-              {showSearchResults && filteredPatients.length > 0 && (
+              {showSearchResults && normalizedSearchQuery && (
                 <div className="absolute top-full left-0 right-0 mt-2 w-full min-w-[16rem] sm:min-w-[20rem] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
-                  <div className="max-h-80 overflow-y-auto">
-                    {filteredPatients.map(p => (
-                      <button key={p.id} onClick={() => handleSelectPatient(p)} className="w-full text-left p-3 hover:bg-emerald-50 flex items-center gap-4 border-b border-slate-50 last:border-0 transition-colors">
-                        <div>
-                          <div className="text-sm font-bold text-slate-900">{p.name}</div>
-                          <div className="text-[9px] text-slate-500 uppercase font-semibold tracking-widest mt-0.5">ID: {p.id}</div>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
+                  {filteredPatients.length > 0 ? (
+                    <div className="max-h-80 overflow-y-auto">
+                      {filteredPatients.map((patient) => (
+                        <button key={patient.id} onClick={() => handleSelectPatient(patient)} className="w-full text-left p-3 hover:bg-emerald-50 flex items-center gap-4 border-b border-slate-50 last:border-0 transition-colors">
+                          <div>
+                            <div className="text-sm font-bold text-slate-900">{patient.name}</div>
+                            <div className="text-[9px] text-slate-500 uppercase font-semibold tracking-widest mt-0.5">ID: {patient.id}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div role="status" className="px-3 py-3 text-sm text-slate-500">No matching patients</div>
+                  )}
                 </div>
               )}
             </div>
@@ -540,6 +549,17 @@ const Layout: React.FC<LayoutProps> = ({
         )}
 
         <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6 md:p-8 lg:p-10 pb-20 md:pb-10 bg-slate-50/30">
+          {patientDirectoryError && (
+            <div role="alert" className="mb-4 flex items-center gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              <AlertTriangle size={17} className="shrink-0" />
+              <span className="flex-1">{patientDirectoryError}</span>
+              {onRetryPatientDirectory && (
+                <button type="button" onClick={onRetryPatientDirectory} className="shrink-0 font-semibold underline underline-offset-2">
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
           {children}
         </main>
 

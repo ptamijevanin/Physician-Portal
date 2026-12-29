@@ -808,7 +808,14 @@ const PatientData: React.FC<PatientDataProps> = ({
           error={ordersError}
         />
       );
-      case 'lab_rad': return <LabRadReportsModule patient={patient} caseDetails={caseDetails} />;
+      case 'lab_rad': return (
+        <LabRadReportsModule
+          patient={patient}
+          institutionId={selectedInstitution?.id || ''}
+          caseNumber={resolvedCaseNumber}
+          isLiveSapSession={isLiveSapSession}
+        />
+      );
       case 'progress_notes': return (
         <ProgressNotes
           patientId={patient.id}

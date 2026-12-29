@@ -42,9 +42,48 @@ const calculateAge = (dob: string) => {
 
 const normalizeGender = (gender: string): Patient['gender'] => {
   const normalizedGender = gender.trim().toLowerCase();
-  if (normalizedGender === 'male') return 'Male';
-  if (normalizedGender === 'female') return 'Female';
+  if (['male', 'm', '1'].includes(normalizedGender)) return 'Male';
+  if (['female', 'f', '2'].includes(normalizedGender)) return 'Female';
   return 'Other';
+};
+
+const getPatientDetailField = (record: Record<string, unknown>, fields: string[]): string => {
+  const key = Object.keys(record).find((candidate) =>
+    fields.some((field) => candidate.toLowerCase() === field.toLowerCase()),
+  );
+  const value = key ? record[key] : undefined;
+  return value === null || value === undefined ? '' : String(value).trim();
+};
+
+const formatPatientDate = (value: string): string => {
+  const compactDate = value.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (compactDate) return `${compactDate[1]}-${compactDate[2]}-${compactDate[3]}`;
+  const odataDate = value.match(/^\/Date\((-?\d+)(?:[+-]\d+)?\)\/$/);
+  if (odataDate) {
+    const date = new Date(Number(odataDate[1]));
+    if (!Number.isNaN(date.getTime())) return date.toISOString().slice(0, 10);
+  }
+  return value;
+};
+
+const createDirectoryPatient = (record: Record<string, unknown>): Patient | null => {
+  const id = getPatientDetailField(record, ['Patnr']);
+  if (!id) return null;
+
+  const ageValue = getPatientDetailField(record, ['Age', 'PatientAge']);
+  const parsedAge = Number.parseInt(ageValue, 10);
+  return {
+    id,
+    name: getPatientDetailField(record, ['PatName']) || id,
+    dob: formatPatientDate(getPatientDetailField(record, ['Birthdt', 'BirthDate', 'Dob'])),
+    gender: normalizeGender(getPatientDetailField(record, ['Gender', 'Sex'])),
+    bloodType: getPatientDetailField(record, ['BloodType', 'BloodGroup', 'Blutgrp']) || 'N/A',
+    allergies: [],
+    riskFactors: [],
+    lastVisit: '',
+    caseNumber: getPatientDetailField(record, ['Falnr', 'CaseNumber']) || undefined,
+    age: Number.isNaN(parsedAge) ? undefined : parsedAge,
+  };
 };
 
 const createVisitPatient = (
@@ -78,6 +117,12 @@ const App: React.FC = () => {
     return session ? session.username : null;
   });
   const [selectedInstitution, setSelectedInstitution] = useState<SapInstitution | null>(() => sapAuthService.getSelectedInstitution());
+  const [institutionPatientDetails, setInstitutionPatientDetails] = useState<Array<Record<string, unknown>>>(() => {
+    const institution = sapAuthService.getSelectedInstitution();
+    return institution ? sapAuthService.getPatientDetailsForInstitution(institution.id) || [] : [];
+  });
+  const [patientDirectoryError, setPatientDirectoryError] = useState<string | null>(null);
+  const [patientDirectoryRequestVersion, setPatientDirectoryRequestVersion] = useState(0);
   const [institutions, setInstitutions] = useState<SapInstitution[]>([]);
   const [institutionSelectorOpen, setInstitutionSelectorOpen] = useState(() => sapAuthService.isAuthenticated() && !sapAuthService.getSelectedInstitution());
   const [institutionsLoading, setInstitutionsLoading] = useState(false);
@@ -106,6 +151,19 @@ const App: React.FC = () => {
   const [patientCaseHistoryError, setPatientCaseHistoryError] = useState<string | null>(null);
 
   useEffect(() => physicianProfileService.subscribe(setProfileState), []);
+
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (
+      !isAuthenticated ||
+      !session ||
+      session.isDemo ||
+      profileState.physician ||
+      profileState.isLoading ||
+      profileState.error
+    ) return;
+    void physicianProfileService.fetchProfile();
+  }, [isAuthenticated, profileState.physician, profileState.isLoading, profileState.error]);
 
   useEffect(() => {
     if (selectedPatient) {
@@ -234,10 +292,18 @@ const App: React.FC = () => {
     ) return;
     if (!profileState.physician && !profileState.error) return;
 
+    const physicianId = profileState.physician?.physicianId.trim();
+    if (!physicianId || physicianId.toLowerCase() === session.username.toLowerCase()) {
+      setInpatientVisits([]);
+      setOutpatientVisits([]);
+      setActivePatientsLoading(false);
+      setActivePatientsErrors(['Unable to determine the SAP PhysicianId from the physician profile.']);
+      return;
+    }
+
     let active = true;
     setActivePatientsLoading(true);
     setActivePatientsErrors([]);
-    const physicianId = profileState.physician?.physicianId || session.username;
 
     Promise.allSettled([
       inpatientVisitService.fetchForPhysician(physicianId, selectedInstitution.id),
@@ -310,8 +376,52 @@ const App: React.FC = () => {
     return () => { active = false; };
   }, [isAuthenticated, institutionRequestVersion]);
 
+  useEffect(() => {
+    const session = sapAuthService.getSession();
+    if (!isAuthenticated || !session || session.isDemo || !selectedInstitution) {
+      setPatientDirectoryError(null);
+      return;
+    }
+
+    const institutionId = selectedInstitution.id;
+    const cachedDetails = sapAuthService.getPatientDetailsForInstitution(institutionId);
+    if (cachedDetails !== null) {
+    setInstitutionPatientDetails(cachedDetails);
+      setPatientDirectoryError(null);
+      return;
+    }
+
+    let active = true;
+    setPatientDirectoryError(null);
+    patientDetailsService.fetchForInstitution(institutionId)
+      .then((details) => {
+        if (!active) return;
+        sapAuthService.setPatientDetailsForInstitution(institutionId, details);
+        setInstitutionPatientDetails(details);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setPatientDirectoryError(error instanceof Error
+            ? error.message
+            : 'Unable to load patients from SAP.');
+        }
+      });
+
+    return () => { active = false; };
+  }, [isAuthenticated, selectedInstitution?.id, patientDirectoryRequestVersion]);
+
+  const patientSearchPatients = useMemo(() => {
+    const session = sapAuthService.getSession();
+    if (!session || session.isDemo || !selectedInstitution) return MOCK_PATIENTS;
+    return institutionPatientDetails
+      .map(createDirectoryPatient)
+      .filter((patient): patient is Patient => patient !== null);
+  }, [isAuthenticated, selectedInstitution?.id, institutionPatientDetails]);
+
   const handleInstitutionSelection = (institution: SapInstitution) => {
     sapAuthService.setSelectedInstitution(institution);
+    setInstitutionPatientDetails(sapAuthService.getPatientDetailsForInstitution(institution.id) || []);
+    setPatientDirectoryError(null);
     setSelectedInstitution(institution);
     setInstitutionSelectorOpen(false);
   };
@@ -327,6 +437,8 @@ const App: React.FC = () => {
     setIsAuthenticated(false); 
     setCurrentUser(null); 
     setSelectedInstitution(null);
+    setInstitutionPatientDetails([]);
+    setPatientDirectoryError(null);
     setInstitutionSelectorOpen(false);
     setActiveView(ViewType.DASHBOARD); 
   };
@@ -437,8 +549,7 @@ const App: React.FC = () => {
                 location: inpatient ? `Ward: ${inpatient.nursingUnit} (Room ${inpatient.room})` : 'Clinic Cardiology',
               };
             }).filter((patient) => patientFilter === 'All' || patient.caseType === patientFilter);
-        const waitingForProfile = isLiveSapSession && !!selectedInstitution &&
-          (profileState.isLoading || (!profileState.physician && !profileState.error));
+        const waitingForProfile = isLiveSapSession && !!selectedInstitution && profileState.isLoading;
 
         return (
           <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-500 max-w-full">
@@ -600,7 +711,7 @@ const App: React.FC = () => {
         setView={setActiveView}
         selectedPatient={selectedPatient}
         setSelectedPatient={handleLayoutPatientSelection}
-        patients={MOCK_PATIENTS}
+        patients={patientSearchPatients}
         onLogout={handleLogout}
         selectedCaseNumber={selectedCaseNumber}
         onCaseChange={setSelectedCaseNumber}
@@ -608,6 +719,8 @@ const App: React.FC = () => {
         currentUser={currentUser}
         selectedInstitution={selectedInstitution}
         onChangeInstitution={openInstitutionSelector}
+        patientDirectoryError={patientDirectoryError}
+        onRetryPatientDirectory={() => setPatientDirectoryRequestVersion((version) => version + 1)}
       >
         {renderContent()}
       </Layout>

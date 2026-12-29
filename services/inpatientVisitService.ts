@@ -16,6 +16,8 @@ export interface InpatientVisit {
   admissionTime: string;
 }
 
+const inFlightRequests = new Map<string, Promise<InpatientVisit[]>>();
+
 const getRecordList = (payload: unknown): Array<Record<string, unknown>> => {
   if (!payload || typeof payload !== 'object') return [];
 
@@ -111,48 +113,69 @@ export const inpatientVisitService = {
       throw new Error('A physician and institution are required to load inpatient visits.');
     }
 
+    const normalizedPhysicianId = physicianId.trim();
+    const normalizedInstitutionId = institutionId.trim();
+    const requestKey = JSON.stringify([
+      session.authenticatedAt,
+      sapClient,
+      normalizedPhysicianId,
+      normalizedInstitutionId,
+    ]);
+    const existingRequest = inFlightRequests.get(requestKey);
+    if (existingRequest) return existingRequest;
+
     const filter = [
-      `Physicianid eq '${escapeODataValue(physicianId.trim())}'`,
-      `Einri eq '${escapeODataValue(institutionId.trim())}'`,
+      `Physicianid eq '${escapeODataValue(normalizedPhysicianId)}'`,
+      `Einri eq '${escapeODataValue(normalizedInstitutionId)}'`,
     ].join(' and ');
-    const response = await sapAuthService.fetchOData(
-      `PhysIPVistSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisSet&$format=json&sap-client=${sapClient}`,
-    );
+    const request = (async () => {
+      const response = await sapAuthService.fetchOData(
+        `PhysIPVistSet?$filter=${encodeURIComponent(filter)}&$expand=toDiagnosisSet&$format=json&sap-client=${sapClient}`,
+      );
 
-    if (!response.ok) {
-      throw new Error(`Unable to load inpatient visits from SAP (HTTP ${response.status}).`);
-    }
+      if (!response.ok) {
+        throw new Error(`Unable to load inpatient visits from SAP (HTTP ${response.status}).`);
+      }
 
-    const payload: unknown = await response.json();
-    if (payload && typeof payload === 'object' && 'error' in payload) {
-      throw new Error('SAP returned an error while loading inpatient visits.');
-    }
+      const payload: unknown = await response.json();
+      if (payload && typeof payload === 'object' && 'error' in payload) {
+        throw new Error('SAP returned an error while loading inpatient visits.');
+      }
 
-    return getRecordList(payload).map((record, index) => {
-      const caseNumber = getField(record, 'Falnr');
-      const patientId = getField(record, 'Patnr');
-      const admissionDate = formatSapDate(getField(record, 'Admissiondate'));
-      const admissionTime = formatSapTime(getField(record, 'Admissiontime'));
-      const diagnosis = getExpandedRecords(record, 'toDiagnosisSet')
-        .map((item) => getField(item, 'DiagDesc'))
-        .filter(Boolean)
-        .join(', ');
+      return getRecordList(payload).map((record, index) => {
+        const caseNumber = getField(record, 'Falnr');
+        const patientId = getField(record, 'Patnr');
+        const admissionDate = formatSapDate(getField(record, 'Admissiondate'));
+        const admissionTime = formatSapTime(getField(record, 'Admissiontime'));
+        const diagnosis = getExpandedRecords(record, 'toDiagnosisSet')
+          .map((item) => getField(item, 'DiagDesc'))
+          .filter(Boolean)
+          .join(', ');
 
-      return {
-        id: `${caseNumber}-${patientId}-${admissionDate}-${admissionTime}-${index}`,
-        caseNumber,
-        patientId,
-        patientName: getField(record, 'PatName'),
-        patientDob: formatSapDate(getField(record, 'Birthdt')),
-        patientGender: getField(record, 'Gender'),
-        age: getField(record, 'Age'),
-        ward: getField(record, 'Ward'),
-        room: getField(record, 'Room'),
-        bed: getField(record, 'Bed'),
-        diagnosis,
-        admissionDate,
-        admissionTime,
-      };
-    });
+        return {
+          id: `${caseNumber}-${patientId}-${admissionDate}-${admissionTime}-${index}`,
+          caseNumber,
+          patientId,
+          patientName: getField(record, 'PatName'),
+          patientDob: formatSapDate(getField(record, 'Birthdt')),
+          patientGender: getField(record, 'Gender'),
+          age: getField(record, 'Age'),
+          ward: getField(record, 'Ward'),
+          room: getField(record, 'Room'),
+          bed: getField(record, 'Bed'),
+          diagnosis,
+          admissionDate,
+          admissionTime,
+        };
+      });
+    })();
+    inFlightRequests.set(requestKey, request);
+
+    const clearRequest = () => {
+      if (inFlightRequests.get(requestKey) === request) inFlightRequests.delete(requestKey);
+    };
+    void request.then(clearRequest, clearRequest);
+
+    return request;
   },
 };

@@ -1,20 +1,17 @@
 
-import React, { useState, useMemo } from 'react';
-import { Microscope, FileSearch, FileText, Download, Search, Calendar, User, Building2, X, LineChart } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Microscope, FileSearch, Search, Calendar, User, Building2, X, LineChart } from 'lucide-react';
 import ModulePageHeader from './ModulePageHeader';
-import LabRadReportPDFViewer from './LabRadReportPDFViewer';
 import { Patient } from '../types';
-import { CaseDetails } from '../utils/pdfDocumentLayout';
-import {
-  generateLabRadReportPdfBlob,
-  getLabRadReportPdfFilename,
-  LabRadReport,
-} from '../utils/generateLabRadReportPdf';
+import { labRadReportService } from '../services/labRadReportService';
+import type { LabRadReport } from '../utils/generateLabRadReportPdf';
 import { LineChart as RechartsLineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface LabRadReportsModuleProps {
   patient: Patient;
-  caseDetails: CaseDetails;
+  institutionId: string;
+  caseNumber: string;
+  isLiveSapSession: boolean;
 }
 
 const MOCK_REPORTS: LabRadReport[] = [
@@ -121,28 +118,17 @@ const getFilterChipClass = (key: FilterValue | 'results', active: boolean) => {
 
 const getTypeBadgeClass = (type: LabRadReport['type']) =>
   type === 'Laboratory'
-    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-    : 'bg-emerald-50 text-emerald-700 border-emerald-100';
+    ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+    : 'bg-orange-50 text-orange-800 border-orange-300';
 
 const getTypeIconClass = (type: LabRadReport['type']) =>
-  type === 'Laboratory' ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-50 text-emerald-600';
+  type === 'Laboratory' ? 'bg-emerald-100 text-emerald-700' : 'bg-orange-100 text-orange-700';
 
 const getSectionHeaderClass = (viewMode: 'reports' | 'results', filter: FilterValue) => {
   if (viewMode === 'results') return 'bg-emerald-50 text-emerald-600';
-  if (filter === 'Radiology') return 'bg-emerald-50 text-emerald-600';
+  if (filter === 'Radiology') return 'bg-orange-50 text-orange-700';
   if (filter === 'Laboratory') return 'bg-emerald-50 text-emerald-600';
   return 'bg-teal-50 text-teal-600';
-};
-
-const getStatusBadgeClass = (status: LabRadReport['status']) => {
-  switch (status) {
-    case 'Critical':
-      return 'bg-rose-50 text-rose-700 border-rose-100';
-    case 'Preliminary':
-      return 'bg-amber-50 text-amber-700 border-amber-100';
-    default:
-      return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-  }
 };
 
 const getFlagBadgeClass = (flag: LabResultRow['flag']) => {
@@ -158,36 +144,65 @@ const getFlagBadgeClass = (flag: LabResultRow['flag']) => {
   }
 };
 
-const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, caseDetails }) => {
+const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({
+  patient,
+  institutionId,
+  caseNumber,
+  isLiveSapSession,
+}) => {
+  const [reports, setReports] = useState<LabRadReport[]>(isLiveSapSession ? [] : MOCK_REPORTS);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterValue>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewingReport, setViewingReport] = useState<LabRadReport | null>(null);
   const [viewMode, setViewMode] = useState<'reports' | 'results'>('reports');
   const [graphCode, setGraphCode] = useState<string | null>(null);
 
-  const filteredReports = MOCK_REPORTS.filter((r) => {
+  useEffect(() => {
+    if (!isLiveSapSession) {
+      setReports(MOCK_REPORTS);
+      setReportsLoading(false);
+      setReportsError(null);
+      return;
+    }
+
+    let active = true;
+    setReports([]);
+    setReportsLoading(true);
+    setReportsError(null);
+    labRadReportService.fetchForCase(institutionId, patient.id, caseNumber)
+      .then((loadedReports) => {
+        if (active) setReports(loadedReports);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setReportsError(error instanceof Error
+            ? error.message
+            : 'Unable to load Lab/Rad reports from SAP.');
+        }
+      })
+      .finally(() => {
+        if (active) setReportsLoading(false);
+      });
+
+    return () => { active = false; };
+  }, [institutionId, patient.id, caseNumber, isLiveSapSession]);
+
+  const filteredReports = reports.filter((r) => {
     const matchesFilter = filter === 'ALL' || r.type === filter;
     const matchesSearch =
       r.service.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      r.summary.toLowerCase().includes(searchQuery.toLowerCase());
+      r.summary.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      r.details?.some((detail) =>
+        [detail.parameter, detail.result, detail.unit, detail.referenceRange]
+          .some((value) => value.toLowerCase().includes(searchQuery.toLowerCase())),
+      );
     return matchesFilter && matchesSearch;
   });
 
-  const handleDownloadPDF = (report: LabRadReport) => {
-    const blob = generateLabRadReportPdfBlob(report, patient, caseDetails);
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = getLabRadReportPdfFilename(report, patient.id);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  };
-
   const allResults = useMemo<LabResultRow[]>(() => {
     const results: LabResultRow[] = [];
-    MOCK_REPORTS.forEach((report) => {
+    reports.forEach((report) => {
       if (report.type === 'Laboratory' && report.details) {
         report.details.forEach((detail) => {
           results.push({
@@ -200,26 +215,18 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
       }
     });
     return results;
-  }, []);
+  }, [reports]);
 
   const graphData = useMemo(() => {
     if (!graphCode) return [];
-    const baseResult = allResults.find((r) => r.code === graphCode);
-    if (!baseResult) return [];
-
-    const baseVal = parseFloat(baseResult.result);
-    const data = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i * 30);
-      const variation = (Math.random() - 0.5) * (baseVal * 0.2);
-      data.push({
-        date: d.toISOString().split('T')[0],
-        value: i === 0 ? baseVal : Number((baseVal + variation).toFixed(1)),
-        range: baseResult.referenceRange,
-      });
-    }
-    return data;
+    return allResults
+      .filter((result) => result.code === graphCode)
+      .map((result) => ({
+        date: result.date,
+        value: Number.parseFloat(result.result),
+        range: result.referenceRange,
+      }))
+      .filter((result) => Number.isFinite(result.value));
   }, [graphCode, allResults]);
 
   const graphParameter = allResults.find((r) => r.code === graphCode);
@@ -311,13 +318,23 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
         </div>
 
         <div className="space-y-2 max-h-[520px] overflow-y-auto custom-scrollbar">
-          {viewMode === 'reports' ? (
+          {reportsLoading ? (
+            <p role="status" className="py-8 text-center text-xs font-medium text-slate-500">
+              Loading Lab/Rad reports...
+            </p>
+          ) : reportsError ? (
+            <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700">
+              {reportsError}
+            </p>
+          ) : viewMode === 'reports' ? (
             filteredReports.length > 0 ? (
               filteredReports.map((report) => (
                 <div
                   key={report.id}
-                  className={`group text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 ${
-                    report.type === 'Laboratory' ? 'border-l-emerald-500' : 'border-l-emerald-500'
+                  className={`group text-xs font-medium p-2.5 rounded-lg border border-l-4 ${
+                    report.type === 'Laboratory'
+                      ? 'bg-emerald-50/50 border-emerald-200 border-l-emerald-600'
+                      : 'bg-orange-50/50 border-orange-200 border-l-orange-500'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
@@ -328,32 +345,43 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center justify-between gap-2 min-w-0 flex-1">
                       <span className="text-slate-700 truncate">{report.service}</span>
-                      <span
-                        className={`shrink-0 px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase tracking-wider ${getStatusBadgeClass(report.status)}`}
-                      >
-                        {report.status}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setViewingReport(report)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[9px] font-semibold uppercase tracking-widest text-emerald-700 hover:bg-emerald-100 transition-colors"
-                      >
-                        <FileText size={11} />
-                        <span className="hidden sm:inline">PDF</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDownloadPDF(report)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand-800 bg-brand-800 px-2 text-[9px] font-semibold uppercase tracking-widest text-white hover:bg-emerald-600 transition-colors"
-                        aria-label={`Download ${report.service}`}
-                      >
-                        <Download size={11} />
-                      </button>
                     </div>
                   </div>
-                  <p className="text-slate-600 mt-1 line-clamp-2 leading-relaxed">{report.summary}</p>
+                  {report.type === 'Radiology' && report.summary && (
+                    <p className="text-slate-600 mt-1 whitespace-pre-wrap leading-relaxed">
+                      {report.summary}
+                    </p>
+                  )}
+                  {report.type === 'Laboratory' && (
+                    <div className="mt-2 overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                      <table className="w-full min-w-[480px] text-left text-[11px]">
+                        <thead className="bg-slate-50 text-[9px] uppercase tracking-wider text-slate-500">
+                          <tr>
+                            <th className="px-3 py-2 font-semibold">Service Description</th>
+                            <th className="px-3 py-2 font-semibold">Value</th>
+                            <th className="px-3 py-2 font-semibold">Unit</th>
+                            <th className="px-3 py-2 font-semibold">Reference</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {report.details?.length ? report.details.map((detail, index) => (
+                            <tr key={`${report.id}-${detail.code || index}`}>
+                              <td className="px-3 py-2 text-slate-700">{detail.parameter || '—'}</td>
+                              <td className="px-3 py-2 font-medium text-slate-800">{detail.result || '—'}</td>
+                              <td className="px-3 py-2 text-slate-600">{detail.unit || '—'}</td>
+                              <td className="px-3 py-2 text-slate-600">{detail.referenceRange || '—'}</td>
+                            </tr>
+                          )) : (
+                            <tr>
+                              <td colSpan={4} className="px-3 py-3 text-center text-slate-400">
+                                No laboratory result details available.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                   <div className="flex flex-wrap items-center gap-2 mt-1.5">
                     <span
                       className={`px-2 py-0.5 rounded-md border text-[10px] font-medium uppercase tracking-wider flex items-center gap-1 ${getTypeBadgeClass(report.type)}`}
@@ -367,11 +395,11 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                     </span>
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1">
                       <Building2 size={10} />
-                      {report.performingOu}
+                      {report.performingOu || '—'}
                     </span>
                     <span className="text-[10px] font-medium text-slate-400 uppercase tracking-wider flex items-center gap-1 truncate max-w-[160px]">
-                      <User size={10} />
-                      {report.physician}
+                      <User size={10} className="shrink-0" />
+                      <span className="min-w-0 truncate">{report.physician || '—'}</span>
                     </span>
                   </div>
                     </div>
@@ -442,14 +470,6 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
           )}
         </div>
       </div>
-
-      <LabRadReportPDFViewer
-        isOpen={!!viewingReport}
-        onClose={() => setViewingReport(null)}
-        report={viewingReport}
-        patient={patient}
-        caseDetails={caseDetails}
-      />
 
       {graphCode && (
         <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-brand-800/60 backdrop-blur-sm animate-in fade-in duration-300">

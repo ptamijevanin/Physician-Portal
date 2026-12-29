@@ -9,6 +9,8 @@ export interface SapUserSession {
   displayName: string;
   basicAuthToken: string;
   selectedInstitution?: SapInstitution;
+  patientDetails?: Array<Record<string, unknown>>;
+  patientDetailsInstitutionId?: string;
   csrfToken?: string;
   endpoint: string;
   sapSystem?: string;
@@ -138,11 +140,42 @@ class SapAuthService {
     const session = this.getSession();
     if (!session) return;
 
-    this.currentSession = { ...session, selectedInstitution: institution };
+    const sameInstitution = session.selectedInstitution?.id === institution.id;
+    this.currentSession = {
+      ...session,
+      selectedInstitution: institution,
+      patientDetails: sameInstitution ? session.patientDetails : undefined,
+      patientDetailsInstitutionId: sameInstitution ? session.patientDetailsInstitutionId : undefined,
+    };
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
     } catch (e) {
       console.warn('Unable to persist selected institution', e);
+    }
+  }
+
+  public getPatientDetailsForInstitution(institutionId: string): Array<Record<string, unknown>> | null {
+    const session = this.getSession();
+    if (session?.patientDetailsInstitutionId !== institutionId || !session.patientDetails) return null;
+    return session.patientDetails;
+  }
+
+  public setPatientDetailsForInstitution(
+    institutionId: string,
+    patientDetails: Array<Record<string, unknown>>,
+  ): void {
+    const session = this.getSession();
+    if (!session || session.selectedInstitution?.id !== institutionId) return;
+
+    this.currentSession = {
+      ...session,
+      patientDetails,
+      patientDetailsInstitutionId: institutionId,
+    };
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(this.currentSession));
+    } catch (e) {
+      console.warn('Unable to persist patient details to session', e);
     }
   }
 

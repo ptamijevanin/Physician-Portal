@@ -3,6 +3,8 @@ import { sapAuthService } from './sapAuthService';
 
 type SapRecord = Record<string, unknown>;
 
+const inFlightRequests = new Map<string, Promise<Medication[]>>();
+
 const getRecordList = (payload: unknown): SapRecord[] => {
   if (!payload || typeof payload !== 'object') return [];
 
@@ -125,30 +127,55 @@ const mapMedication = (record: SapRecord, index: number): Medication => {
 
 export const medicationService = {
   async fetchForCase(institutionId: string, patientId: string, caseNumber: string): Promise<Medication[]> {
-    if (!sapAuthService.getSession()) {
+    const session = sapAuthService.getSession();
+    if (!session) {
       throw new Error('Your SAP session has expired. Please sign in again.');
     }
     if (!institutionId.trim() || !patientId.trim() || !caseNumber.trim()) {
       throw new Error('An institution, patient, and case are required to load medications.');
     }
 
+    const normalizedInstitutionId = institutionId.trim();
+    const normalizedPatientId = patientId.trim();
+    const normalizedCaseNumber = caseNumber.trim();
+    const sapClient = sapAuthService.getSapClient();
+    const requestKey = JSON.stringify([
+      session.authenticatedAt,
+      sapClient,
+      normalizedInstitutionId,
+      normalizedPatientId,
+      normalizedCaseNumber,
+    ]);
+    const existingRequest = inFlightRequests.get(requestKey);
+    if (existingRequest) return existingRequest;
+
     const filter = [
-      `Einri eq '${escapeODataValue(institutionId.trim())}'`,
-      `Patnr eq '${escapeODataValue(patientId.trim())}'`,
-      `Falnr eq '${escapeODataValue(caseNumber.trim())}'`,
+      `Einri eq '${escapeODataValue(normalizedInstitutionId)}'`,
+      `Patnr eq '${escapeODataValue(normalizedPatientId)}'`,
+      `Falnr eq '${escapeODataValue(normalizedCaseNumber)}'`,
     ].join(' and ');
-    const response = await sapAuthService.fetchOData(
-      `GetMedicationSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapAuthService.getSapClient()}`,
-    );
-    if (!response.ok) {
-      throw new Error(`Unable to load medications from SAP (HTTP ${response.status}).`);
-    }
+    const request = (async () => {
+      const response = await sapAuthService.fetchOData(
+        `GetMedicationSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient}`,
+      );
+      if (!response.ok) {
+        throw new Error(`Unable to load medications from SAP (HTTP ${response.status}).`);
+      }
 
-    const payload: unknown = await response.json();
-    if (payload && typeof payload === 'object' && 'error' in payload) {
-      throw new Error('SAP returned an error while loading medications.');
-    }
+      const payload: unknown = await response.json();
+      if (payload && typeof payload === 'object' && 'error' in payload) {
+        throw new Error('SAP returned an error while loading medications.');
+      }
 
-    return getRecordList(payload).map(mapMedication);
+      return getRecordList(payload).map(mapMedication);
+    })();
+    inFlightRequests.set(requestKey, request);
+
+    const clearRequest = () => {
+      if (inFlightRequests.get(requestKey) === request) inFlightRequests.delete(requestKey);
+    };
+    void request.then(clearRequest, clearRequest);
+
+    return request;
   },
 };

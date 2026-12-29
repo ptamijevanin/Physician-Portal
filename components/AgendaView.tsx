@@ -1,6 +1,6 @@
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Users, List, LayoutGrid, Plus, X, Ban, Trash2 } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { ChevronLeft, ChevronRight, ChevronDown, Calendar as CalendarIcon, Clock, Users, List, LayoutGrid, Plus, X, Ban, Trash2, Check } from 'lucide-react';
 import { MOCK_PATIENTS } from '../constants';
 import { AgendaTimeBlock, CalendarAppointment, Patient } from '../types';
 import { appTimeSlotService } from '../services/appTimeSlotService';
@@ -90,6 +90,38 @@ interface NewAppointmentForm {
   type: string;
 }
 
+const getPatientField = (record: Record<string, unknown>, fields: string[]): string => {
+  const key = Object.keys(record).find((candidate) =>
+    fields.some((field) => candidate.toLowerCase() === field.toLowerCase()),
+  );
+  const value = key ? record[key] : undefined;
+  return value === null || value === undefined ? '' : String(value).trim();
+};
+
+const mapPatientRecord = (record: Record<string, unknown>): Patient | null => {
+  const id = getPatientField(record, ['Patnr']);
+  if (!id) return null;
+
+  const gender = getPatientField(record, ['Gender', 'Sex']).toLowerCase();
+  const age = Number.parseInt(getPatientField(record, ['Age', 'PatientAge']), 10);
+  return {
+    id,
+    name: getPatientField(record, ['PatName']) || id,
+    dob: getPatientField(record, ['Birthdt', 'BirthDate', 'Dob']),
+    gender: ['male', 'm', '1'].includes(gender)
+      ? 'Male'
+      : ['female', 'f', '2'].includes(gender)
+        ? 'Female'
+        : 'Other',
+    bloodType: getPatientField(record, ['BloodType', 'BloodGroup', 'Blutgrp']) || 'N/A',
+    allergies: [],
+    riskFactors: [],
+    lastVisit: '',
+    caseNumber: getPatientField(record, ['Falnr', 'CaseNumber']) || undefined,
+    age: Number.isNaN(age) ? undefined : age,
+  };
+};
+
 const defaultAppointmentForm = (date: Date, blocks: AgendaTimeBlock[]): NewAppointmentForm => {
   const dateStr = toDateInputValue(date);
   return {
@@ -124,10 +156,39 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
   const [profileState, setProfileState] = useState<PhysicianProfileState>(() => physicianProfileService.getProfile());
   const [blockedPeriods, setBlockedPeriods] = useState<AgendaTimeBlock[]>([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showPatientOptions, setShowPatientOptions] = useState(false);
+  const [patientSearchQuery, setPatientSearchQuery] = useState('');
   const [showBlockModal, setShowBlockModal] = useState(false);
   const [newAppointment, setNewAppointment] = useState<NewAppointmentForm>(() => defaultAppointmentForm(new Date(), []));
   const [newBlock, setNewBlock] = useState<NewBlockForm>(() => defaultBlockForm(new Date()));
   const [blockFormError, setBlockFormError] = useState('');
+  const patientRecords = selectedInstitution
+    ? sapAuthService.getPatientDetailsForInstitution(selectedInstitution.id)
+    : null;
+  const session = sapAuthService.getSession();
+  const patientDropdownRef = useRef<HTMLDivElement>(null);
+  const patientSearchInputRef = useRef<HTMLInputElement>(null);
+  const appointmentPatients = useMemo(() => {
+    if (session?.isDemo) return MOCK_PATIENTS;
+    return (patientRecords || [])
+      .map(mapPatientRecord)
+      .filter((patient): patient is Patient => patient !== null);
+  }, [patientRecords, session?.isDemo]);
+  const sortedAppointmentPatients = useMemo(
+    () => [...appointmentPatients].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }) || a.id.localeCompare(b.id),
+    ),
+    [appointmentPatients],
+  );
+  const filteredAppointmentPatients = useMemo(() => {
+    const query = patientSearchQuery.trim().toLocaleLowerCase();
+    if (!query) return sortedAppointmentPatients;
+    return sortedAppointmentPatients.filter((patient) => {
+      const patientName = patient.name.toLocaleLowerCase();
+      const patientNumber = patient.id.toLocaleLowerCase();
+      return patientName.includes(query) || patientNumber.includes(query);
+    });
+  }, [patientSearchQuery, sortedAppointmentPatients]);
 
   useEffect(() => physicianProfileService.subscribe(setProfileState), []);
 
@@ -237,6 +298,8 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
 
   const closeCreateModal = () => {
     setShowCreateModal(false);
+    setShowPatientOptions(false);
+    setPatientSearchQuery('');
     setNewAppointment(defaultAppointmentForm(currentDate, blockedPeriods));
   };
 
@@ -253,7 +316,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
   };
 
   const handleCreateAppointment = () => {
-    const patient = MOCK_PATIENTS.find((p) => p.id === newAppointment.patientId);
+    const patient = appointmentPatients.find((p) => p.id === newAppointment.patientId);
     if (!patient || !newAppointment.date || !newAppointment.time) return;
     if (isTimeBlocked(newAppointment.date, newAppointment.time, blockedPeriods)) return;
 
@@ -275,6 +338,22 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
     setViewMode('day');
     closeCreateModal();
   };
+
+  const selectedAppointmentPatient = appointmentPatients.find(
+    (patient) => patient.id === newAppointment.patientId,
+  );
+
+  useEffect(() => {
+    if (!showPatientOptions) return;
+
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!patientDropdownRef.current?.contains(event.target as Node)) {
+        setShowPatientOptions(false);
+      }
+    };
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
+  }, [showPatientOptions]);
 
   const handleCreateBlock = () => {
     if (!newBlock.reason.trim()) {
@@ -818,18 +897,103 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Patient</label>
-                <select
-                  value={newAppointment.patientId}
-                  onChange={(e) => setNewAppointment({ ...newAppointment, patientId: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
-                >
-                  <option value="">Select patient...</option>
-                  {MOCK_PATIENTS.map((patient) => (
-                    <option key={patient.id} value={patient.id}>
-                      {patient.name} ({patient.id})
-                    </option>
-                  ))}
-                </select>
+                <div ref={patientDropdownRef} className="space-y-2">
+                  <div className="relative">
+                    <input
+                    ref={patientSearchInputRef}
+                    type="text"
+                    role="combobox"
+                    aria-label="Patient"
+                    aria-expanded={showPatientOptions}
+                    aria-controls="appointment-patient-options"
+                    aria-autocomplete="list"
+                    value={showPatientOptions
+                      ? patientSearchQuery
+                      : selectedAppointmentPatient
+                        ? `${selectedAppointmentPatient.name} (${selectedAppointmentPatient.id})`
+                        : ''}
+                    onFocus={() => {
+                      if (!showPatientOptions) {
+                        setPatientSearchQuery('');
+                        setShowPatientOptions(true);
+                      }
+                    }}
+                    onChange={(event) => {
+                      setPatientSearchQuery(event.target.value);
+                      setShowPatientOptions(true);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') {
+                        setPatientSearchQuery('');
+                        setShowPatientOptions(false);
+                      }
+                    }}
+                    placeholder="Select or type a patient name or ID..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-3 pr-11 text-left text-sm font-medium text-slate-800 transition-all placeholder:font-normal placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+                    />
+                    <button
+                    type="button"
+                    aria-label={showPatientOptions ? 'Close patient options' : 'Show patient options'}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      if (showPatientOptions) {
+                        setPatientSearchQuery('');
+                        setShowPatientOptions(false);
+                      } else {
+                        setPatientSearchQuery('');
+                        setShowPatientOptions(true);
+                        patientSearchInputRef.current?.focus();
+                      }
+                    }}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400"
+                    >
+                    <ChevronDown size={16} className={`transition-transform ${showPatientOptions ? 'rotate-180' : ''}`} />
+                    </button>
+                  </div>
+                  {showPatientOptions && (
+                    <div
+                      id="appointment-patient-options"
+                      className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm"
+                    >
+                      {!sortedAppointmentPatients.length ? (
+                        <div className="px-3 py-3 text-sm text-slate-500">
+                          {patientRecords === null && !session?.isDemo
+                            ? 'Loading patients...'
+                            : 'No patients available'}
+                        </div>
+                      ) : !patientSearchQuery.trim() ? (
+                        <div className="px-3 py-3 text-sm text-slate-500">
+                          Type a patient name or ID to filter the list
+                        </div>
+                      ) : (
+                        <div id="appointment-patient-list" role="listbox" aria-label="Patients" className="max-h-56 overflow-y-auto">
+                          {filteredAppointmentPatients.length ? filteredAppointmentPatients.map((patient) => (
+                            <button
+                              key={patient.id}
+                              type="button"
+                              role="option"
+                              aria-selected={patient.id === newAppointment.patientId}
+                              onClick={() => {
+                                setNewAppointment({ ...newAppointment, patientId: patient.id });
+                                setPatientSearchQuery('');
+                                setShowPatientOptions(false);
+                              }}
+                              className="flex w-full items-center justify-between gap-3 border-b border-slate-100 px-3 py-2.5 text-left text-sm last:border-0 hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none"
+                            >
+                              <span className="min-w-0">
+                                <span className="block truncate font-medium text-slate-800">{patient.name}</span>
+                                <span className="block text-xs text-slate-500">ID: {patient.id}</span>
+                              </span>
+                              {patient.id === newAppointment.patientId && <Check size={16} className="shrink-0 text-emerald-600" />}
+                            </button>
+                          )) : (
+                            <div role="status" className="px-3 py-3 text-sm text-slate-500">No matching patients</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

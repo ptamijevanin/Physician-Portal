@@ -15,6 +15,8 @@ export interface AppTimeSlot {
 
 type SapRecord = Record<string, unknown>;
 
+const inFlightRequests = new Map<string, Promise<AppTimeSlot[]>>();
+
 const getRecordList = (payload: unknown): SapRecord[] => {
   if (!payload || typeof payload !== 'object') return [];
 
@@ -125,43 +127,65 @@ export const appTimeSlotService = {
 
     const startDate = dateRange?.startDate || formatDate(now, '00:00:00');
     const endDate = dateRange?.endDate || formatDate(now, '23:59:59');
+    const normalizedPhysicianId = physicianId.trim();
+    const normalizedInstitutionId = institutionId.trim();
+    const requestKey = JSON.stringify([
+      session.authenticatedAt,
+      sapClient,
+      normalizedPhysicianId,
+      normalizedInstitutionId,
+      startDate,
+      endDate,
+    ]);
+    const existingRequest = inFlightRequests.get(requestKey);
+    if (existingRequest) return existingRequest;
 
     const filter = [
-      `Pernr eq '${escapeODataValue(physicianId.trim())}'`,
-      `Einri eq '${escapeODataValue(institutionId.trim())}'`,
+      `Pernr eq '${escapeODataValue(normalizedPhysicianId)}'`,
+      `Einri eq '${escapeODataValue(normalizedInstitutionId)}'`,
       `Tmndt ge datetime'${escapeODataValue(startDate)}'`,
       `Tmndt le datetime'${escapeODataValue(endDate)}'`,
     ].join(' and ');
-    const response = await sapAuthService.fetchOData(
-      `AppTimeSlotSet?$filter=${encodeURIComponent(filter)}&$expand=toPatDetailsSet&$format=json&sap-client=${sapClient}`,
-    );
+    const request = (async () => {
+      const response = await sapAuthService.fetchOData(
+        `AppTimeSlotSet?$filter=${encodeURIComponent(filter)}&$expand=toPatDetailsSet&$format=json&sap-client=${sapClient}`,
+      );
 
-    if (!response.ok) {
-      throw new Error(`Unable to load appointments from SAP (HTTP ${response.status}).`);
-    }
+      if (!response.ok) {
+        throw new Error(`Unable to load appointments from SAP (HTTP ${response.status}).`);
+      }
 
-    const payload: unknown = await response.json();
-    if (payload && typeof payload === 'object' && 'error' in payload) {
-      throw new Error('SAP returned an error while loading appointments.');
-    }
+      const payload: unknown = await response.json();
+      if (payload && typeof payload === 'object' && 'error' in payload) {
+        throw new Error('SAP returned an error while loading appointments.');
+      }
 
-    return getRecordList(payload).map((record, index) => {
-      const patientDetails = getPatientDetails(record);
-      const date = formatSapDate(getField(record, 'Tmndt'));
-      const time = formatSapTime(getField(record, 'Tmnzt'));
+      return getRecordList(payload).map((record, index) => {
+        const patientDetails = getPatientDetails(record);
+        const date = formatSapDate(getField(record, 'Tmndt'));
+        const time = formatSapTime(getField(record, 'Tmnzt'));
 
-      return {
-        id: `${getField(record, 'Patnr') || getField(patientDetails, 'Patnr')}-${date}-${time}-${index}`,
-        dateTime: [date, time].filter(Boolean).join(' '),
-        date,
-        time,
-        patientId: getField(patientDetails, 'Patnr') || getField(record, 'Patnr'),
-        patientName: getField(patientDetails, 'PatName') || getField(record, 'PatName'),
-        patientDob: formatSapDate(getField(patientDetails, 'Birthdt') || getField(record, 'Birthdt')),
-        patientGender: getField(patientDetails, 'Gender') || getField(record, 'Gender'),
-        age: getField(patientDetails, 'Age') || getField(record, 'Age'),
-        status: getField(record, 'StatuText') || getField(patientDetails, 'StatuText'),
-      };
-    });
+        return {
+          id: `${getField(record, 'Patnr') || getField(patientDetails, 'Patnr')}-${date}-${time}-${index}`,
+          dateTime: [date, time].filter(Boolean).join(' '),
+          date,
+          time,
+          patientId: getField(patientDetails, 'Patnr') || getField(record, 'Patnr'),
+          patientName: getField(patientDetails, 'PatName') || getField(record, 'PatName'),
+          patientDob: formatSapDate(getField(patientDetails, 'Birthdt') || getField(record, 'Birthdt')),
+          patientGender: getField(patientDetails, 'Gender') || getField(record, 'Gender'),
+          age: getField(patientDetails, 'Age') || getField(record, 'Age'),
+          status: getField(record, 'StatuText') || getField(patientDetails, 'StatuText'),
+        };
+      });
+    })();
+    inFlightRequests.set(requestKey, request);
+
+    const clearRequest = () => {
+      if (inFlightRequests.get(requestKey) === request) inFlightRequests.delete(requestKey);
+    };
+    void request.then(clearRequest, clearRequest);
+
+    return request;
   },
 };

@@ -6,6 +6,7 @@ export interface PatientDetails {
 }
 
 type SapRecord = Record<string, unknown>;
+const institutionRequests = new Map<string, Promise<SapRecord[]>>();
 
 const getRecordList = (payload: unknown): SapRecord[] => {
   if (!payload || typeof payload !== 'object') return [];
@@ -26,6 +27,10 @@ const getField = (record: SapRecord, field: string): string => {
   const value = key ? record[key] : undefined;
   return value === null || value === undefined ? '' : String(value).trim();
 };
+
+const getPatientName = (record: SapRecord): string => (
+  getField(record, 'PatName') || getField(record, 'Patnr')
+);
 
 const getExpandedRecords = (record: SapRecord, relation: string): SapRecord[] => {
   const relationKey = Object.keys(record).find((candidate) => candidate.toLowerCase() === relation.toLowerCase());
@@ -69,6 +74,49 @@ const getDescriptions = (record: SapRecord, relation: string, fields: string[]):
 const escapeODataValue = (value: string): string => value.replace(/'/g, "''");
 
 export const patientDetailsService = {
+  async fetchForInstitution(institutionId: string): Promise<SapRecord[]> {
+    const session = sapAuthService.getSession();
+    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    const sapClient = sapAuthService.getSapClient();
+    const normalizedInstitutionId = institutionId.trim();
+    if (!normalizedInstitutionId) {
+      throw new Error('An institution is required to load patient details.');
+    }
+
+    const requestKey = JSON.stringify([session.authenticatedAt, sapClient, normalizedInstitutionId]);
+    const existingRequest = institutionRequests.get(requestKey);
+    if (existingRequest) return existingRequest;
+
+    const filter = `Einri eq '${escapeODataValue(normalizedInstitutionId)}'`;
+    const request = (async () => {
+      const response = await sapAuthService.fetchOData(
+        `PatDetailsSet?$filter=${encodeURIComponent(filter)}&$format=json&sap-client=${sapClient}`,
+      );
+
+      if (!response.ok) {
+        throw new Error(`Unable to load patients from SAP (HTTP ${response.status}).`);
+      }
+
+      const payload: unknown = await response.json();
+      if (payload && typeof payload === 'object' && 'error' in payload) {
+        throw new Error('SAP returned an error while loading patients.');
+      }
+
+      return getRecordList(payload).sort((a, b) =>
+        getPatientName(a).localeCompare(getPatientName(b), undefined, { sensitivity: 'base' }) ||
+        getField(a, 'Patnr').localeCompare(getField(b, 'Patnr'), undefined, { numeric: true, sensitivity: 'base' }),
+      );
+    })();
+    institutionRequests.set(requestKey, request);
+
+    const clearRequest = () => {
+      if (institutionRequests.get(requestKey) === request) institutionRequests.delete(requestKey);
+    };
+    void request.then(clearRequest, clearRequest);
+
+    return request;
+  },
+
   async fetchForPatient(institutionId: string, patientId: string): Promise<PatientDetails> {
     const session = sapAuthService.getSession();
     if (!session) throw new Error('Your SAP session has expired. Please sign in again.');

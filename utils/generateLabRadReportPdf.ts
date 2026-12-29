@@ -51,9 +51,8 @@ export const generateLabRadReportPdfBlob = (
   caseDetails: CaseDetails,
 ): Blob => {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-  const title = report.type === 'Laboratory' ? 'Laboratory Report' : 'Radiology Report';
 
-  drawHospitalHeader(doc, title, report.date);
+  drawHospitalHeader(doc, report.service, report.date);
   let y = drawPatientInfoBox(doc, patient, caseDetails);
 
   y = drawSectionTitle(doc, 'Report Information', y + 6);
@@ -65,20 +64,21 @@ export const generateLabRadReportPdfBlob = (
 
   y = drawSectionTitle(doc, 'Service', y);
   y = drawParagraph(doc, 'Description', report.service, y + 2);
-  y = drawParagraph(doc, 'Summary', report.summary, y + 4);
+  if (report.type === 'Radiology' && report.summary) {
+    y = drawParagraph(doc, 'Details', report.summary, y + 4);
+  }
 
   if (report.type === 'Laboratory' && report.details?.length) {
     y = drawSectionTitle(doc, 'Test Results', y + 6);
     autoTable(doc, {
       startY: y,
       margin: { left: 14, right: 14 },
-      head: [['Parameter', 'Result', 'Unit', 'Ref. Range', 'Flag']],
+      head: [['Service Description', 'Value', 'Unit', 'Reference']],
       body: report.details.map((detail) => [
         detail.parameter,
         detail.result,
         detail.unit,
         detail.referenceRange,
-        detail.flag && detail.flag !== 'Normal' ? detail.flag : '',
       ]),
       styles: { fontSize: 8, cellPadding: 2 },
       headStyles: { fillColor: [241, 245, 249], textColor: [71, 85, 105], fontStyle: 'bold' },
