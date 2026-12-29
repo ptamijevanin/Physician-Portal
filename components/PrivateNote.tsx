@@ -67,7 +67,7 @@ const PrivateNote: React.FC<PrivateNoteProps> = ({ patientId }) => {
           <button
             type="button"
             onClick={handleSave}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900 w-full sm:w-auto"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600 w-full sm:w-auto"
           >
             {saved ? <Check size={13} /> : <Save size={13} />}
             {saved ? 'Saved' : 'Save'}

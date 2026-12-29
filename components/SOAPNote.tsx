@@ -153,7 +153,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
     </div>
   );
 
-  const ActionButton = ({ icon: Icon, label, onClick, color = 'text-blue-600' }: any) => (
+  const ActionButton = ({ icon: Icon, label, onClick, color = 'text-emerald-600' }: any) => (
     <button 
       onClick={onClick}
       className={`flex items-center gap-1.5 px-2 py-1 bg-white border border-slate-200 rounded text-[8px] font-bold uppercase tracking-tight hover:bg-slate-50 transition-all ${color}`}
@@ -182,7 +182,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
               value={soapData.chiefComplaint}
               onChange={(e) => setSoapData({...soapData, chiefComplaint: e.target.value})}
               placeholder="Primary reason for visit..."
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-indigo-500 outline-none" 
+              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none" 
             />
           </div>
         </div>
@@ -193,7 +193,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
         <textarea 
           value={soapData.reviewOfSystem}
           onChange={(e) => setSoapData({...soapData, reviewOfSystem: e.target.value})}
-          className="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+          className="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
           placeholder="Detailed review of systems findings..."
         />
       </div>
@@ -288,7 +288,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
           <textarea 
             value={soapData.physicalExam}
             onChange={(e) => setSoapData({...soapData, physicalExam: e.target.value})}
-            className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+            className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
             placeholder="Physical assessment findings..."
           />
         </div>
@@ -330,7 +330,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
         <textarea 
           value={soapData.assessmentText}
           onChange={(e) => setSoapData({...soapData, assessmentText: e.target.value})}
-          className="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+          className="w-full h-40 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
           placeholder="Clinical assessment and reasoning..."
         />
       </div>
@@ -389,14 +389,14 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
         <textarea 
           value={soapData.treatmentPlan}
           onChange={(e) => setSoapData({...soapData, treatmentPlan: e.target.value})}
-          className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 outline-none resize-none"
+          className="w-full h-32 p-4 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 outline-none resize-none"
           placeholder="Management strategy and follow-up plan..."
         />
       </div>
 
-      <div className="bg-slate-900 text-white p-6 rounded-2xl flex justify-between items-center shadow-xl">
+      <div className="bg-brand-800 text-white p-6 rounded-2xl flex justify-between items-center shadow-xl">
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-indigo-400">
+          <div className="w-10 h-10 bg-white/10 rounded-xl flex items-center justify-center text-emerald-400">
             <Signature size={20} />
           </div>
           <div>
@@ -404,7 +404,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
             <p className="text-sm font-bold">Dr. Sarah Connor (DOC-01)</p>
           </div>
         </div>
-        <button onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all shadow-lg shadow-indigo-500/20 active:scale-95 flex items-center gap-2">
+        <button onClick={handleSave} className="bg-brand-800 hover:bg-emerald-600 text-white px-8 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all shadow-lg shadow-slate-900/10 active:scale-95 flex items-center gap-2">
           <Save size={16} /> Reviewed
         </button>
       </div>
@@ -412,13 +412,13 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
   );
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-5xl h-[90vh] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300 flex flex-col">
         {/* Patient Context Header */}
-        <div className="bg-slate-900 px-8 py-4 text-white flex flex-col gap-3 shrink-0">
+        <div className="bg-brand-800 px-8 py-4 text-white flex flex-col gap-3 shrink-0">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-4">
-              <div className="p-2 bg-indigo-600 rounded-lg"><ClipboardList size={20} /></div>
+              <div className="p-2 bg-emerald-600 rounded-lg"><ClipboardList size={20} /></div>
               <div>
                 <h3 className="text-sm font-bold uppercase tracking-tight">
                   {patient.name} ({patient.gender === 'Male' ? 'M' : 'F'}, {patient.age || 'N/A'}) • {patient.dob.split('-').reverse().join('.')}
@@ -460,7 +460,7 @@ const SOAPNote: React.FC<SOAPNoteProps> = ({ onClose, onSave, patient, caseDetai
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all ${activeTab === tab ? 'bg-white text-indigo-600 shadow-sm border border-indigo-50 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+              className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-[9px] font-bold uppercase tracking-widest transition-all ${activeTab === tab ? 'bg-white text-emerald-600 shadow-sm border border-emerald-50 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
             >
               {tab === 'Subjective' && <FileText size={14} />}
               {tab === 'Objective' && <Activity size={14} />}

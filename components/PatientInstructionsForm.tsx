@@ -109,9 +109,9 @@ const PatientInstructionsForm: React.FC<PatientInstructionsFormProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-3xl max-h-[92vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
-        <div className="bg-slate-900 px-6 py-4 text-white flex justify-between items-center shrink-0">
+        <div className="bg-brand-800 px-6 py-4 text-white flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-teal-600 rounded-lg">
               <ClipboardList size={18} />

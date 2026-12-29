@@ -36,7 +36,7 @@ interface SOAPDocumentFormProps {
 }
 
 const fieldClassName =
-  'w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none';
+  'w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all resize-none';
 
 const labelClassName = 'text-[10px] font-bold text-slate-500 uppercase tracking-widest';
 const MAX_VISIBLE_ICD_RESULTS = 50;
@@ -340,11 +340,11 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-3xl max-h-[92vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-300">
-        <div className="bg-slate-900 px-6 py-4 text-white flex justify-between items-center shrink-0">
+        <div className="bg-brand-800 px-6 py-4 text-white flex justify-between items-center shrink-0">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-600 rounded-lg">
+            <div className="p-2 bg-emerald-600 rounded-lg">
               <FileText size={18} />
             </div>
             <div>
@@ -397,7 +397,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
 
             <div className="rounded-2xl border border-slate-200 bg-slate-50/60 p-5 space-y-5">
               <div className="flex items-center gap-2">
-                <Stethoscope size={16} className="text-indigo-600" />
+                <Stethoscope size={16} className="text-emerald-600" />
                 <h4 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Diagnosis</h4>
               </div>
 
@@ -468,7 +468,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                   type="button"
                   onClick={handleSuggestIcd}
                   disabled={suggestingIcd}
-                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-indigo-600 hover:text-indigo-700 disabled:opacity-50 transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-600 hover:text-emerald-700 disabled:opacity-50 transition-colors"
                 >
                   {suggestingIcd ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
                   Suggest from note
@@ -496,7 +496,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                   {icdSearchLoading && (
                     <Loader2
                       size={15}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-indigo-500 animate-spin"
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500 animate-spin"
                     />
                   )}
                 </div>
@@ -521,7 +521,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                             className={`w-full text-left px-4 py-2.5 border-b border-slate-50 last:border-0 transition-colors ${
                               alreadyAdded
                                 ? 'bg-slate-50 opacity-60 cursor-not-allowed'
-                                : 'hover:bg-indigo-50'
+                                : 'hover:bg-emerald-50'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -551,11 +551,11 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                   {icdDiagnoses.map((item) => (
                     <div
                       key={item.code}
-                      className="flex items-start justify-between gap-3 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3 py-2.5"
+                      className="flex items-start justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-3 py-2.5"
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-indigo-900 font-mono">{item.code}</p>
-                        <p className="text-[11px] font-medium text-indigo-700 mt-0.5">{item.description}</p>
+                        <p className="text-xs font-bold text-emerald-900 font-mono">{item.code}</p>
+                        <p className="text-[11px] font-medium text-emerald-700 mt-0.5">{item.description}</p>
                       </div>
                       <button
                         type="button"
@@ -568,7 +568,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                             },
                           )
                         }
-                        className="p-1.5 text-indigo-300 hover:text-rose-500 hover:bg-white rounded-lg transition-all shrink-0"
+                        className="p-1.5 text-emerald-300 hover:text-rose-500 hover:bg-white rounded-lg transition-all shrink-0"
                         aria-label={`Remove ${item.code}`}
                       >
                         <Trash2 size={14} />
@@ -583,7 +583,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
               )}
 
               {suggestIcdMessage && (
-                <p className="text-[11px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+                <p className="text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
                   {suggestIcdMessage}
                 </p>
               )}
@@ -601,7 +601,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
                         className={`w-full text-left rounded-xl border px-3 py-2.5 transition-all ${
                           alreadyAdded
                             ? 'border-slate-100 bg-slate-50 opacity-60 cursor-not-allowed'
-                            : 'border-slate-200 bg-white hover:border-indigo-200 hover:bg-slate-50'
+                            : 'border-slate-200 bg-white hover:border-emerald-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -651,7 +651,7 @@ const SOAPDocumentForm: React.FC<SOAPDocumentFormProps> = ({
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 transition-all shadow-md"
+              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-brand-800 hover:bg-emerald-600 disabled:opacity-60 transition-all shadow-md"
             >
               {isSaving ? 'Saving...' : 'Save'}
             </button>

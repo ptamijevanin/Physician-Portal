@@ -111,9 +111,9 @@ const getFilterChipClass = (key: FilterValue | 'results', active: boolean) => {
     case 'ALL':
       return `${filterChipBase} bg-slate-800 text-white border-slate-800 shadow-sm`;
     case 'Laboratory':
-      return `${filterChipBase} bg-blue-600 text-white border-blue-600 shadow-sm`;
+      return `${filterChipBase} bg-emerald-600 text-white border-emerald-600 shadow-sm`;
     case 'Radiology':
-      return `${filterChipBase} bg-indigo-600 text-white border-indigo-600 shadow-sm`;
+      return `${filterChipBase} bg-emerald-600 text-white border-emerald-600 shadow-sm`;
     case 'results':
       return `${filterChipBase} bg-emerald-600 text-white border-emerald-600 shadow-sm`;
   }
@@ -121,17 +121,17 @@ const getFilterChipClass = (key: FilterValue | 'results', active: boolean) => {
 
 const getTypeBadgeClass = (type: LabRadReport['type']) =>
   type === 'Laboratory'
-    ? 'bg-blue-50 text-blue-700 border-blue-100'
-    : 'bg-indigo-50 text-indigo-700 border-indigo-100';
+    ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
+    : 'bg-emerald-50 text-emerald-700 border-emerald-100';
 
 const getTypeIconClass = (type: LabRadReport['type']) =>
-  type === 'Laboratory' ? 'bg-blue-50 text-blue-600' : 'bg-indigo-50 text-indigo-600';
+  type === 'Laboratory' ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-50 text-emerald-600';
 
 const getSectionHeaderClass = (viewMode: 'reports' | 'results', filter: FilterValue) => {
   if (viewMode === 'results') return 'bg-emerald-50 text-emerald-600';
-  if (filter === 'Radiology') return 'bg-indigo-50 text-indigo-600';
-  if (filter === 'Laboratory') return 'bg-blue-50 text-blue-600';
-  return 'bg-cyan-50 text-cyan-600';
+  if (filter === 'Radiology') return 'bg-emerald-50 text-emerald-600';
+  if (filter === 'Laboratory') return 'bg-emerald-50 text-emerald-600';
+  return 'bg-teal-50 text-teal-600';
 };
 
 const getStatusBadgeClass = (status: LabRadReport['status']) => {
@@ -152,7 +152,7 @@ const getFlagBadgeClass = (flag: LabResultRow['flag']) => {
     case 'High':
       return 'bg-amber-50 text-amber-700 border-amber-100';
     case 'Low':
-      return 'bg-blue-50 text-blue-700 border-blue-100';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-100';
     default:
       return 'bg-slate-50 text-slate-500 border-slate-100';
   }
@@ -305,7 +305,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search reports..."
-              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-4 focus:ring-cyan-500/10 focus:border-cyan-400 transition-all"
+              className="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-700 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-teal-400 transition-all"
             />
           </div>
         </div>
@@ -317,7 +317,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                 <div
                   key={report.id}
                   className={`group text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 ${
-                    report.type === 'Laboratory' ? 'border-l-blue-500' : 'border-l-indigo-500'
+                    report.type === 'Laboratory' ? 'border-l-emerald-500' : 'border-l-emerald-500'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
@@ -338,7 +338,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                       <button
                         type="button"
                         onClick={() => setViewingReport(report)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2 text-[9px] font-semibold uppercase tracking-widest text-indigo-700 hover:bg-indigo-100 transition-colors"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 text-[9px] font-semibold uppercase tracking-widest text-emerald-700 hover:bg-emerald-100 transition-colors"
                       >
                         <FileText size={11} />
                         <span className="hidden sm:inline">PDF</span>
@@ -346,7 +346,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                       <button
                         type="button"
                         onClick={() => handleDownloadPDF(report)}
-                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-slate-800 bg-slate-800 px-2 text-[9px] font-semibold uppercase tracking-widest text-white hover:bg-slate-900 transition-colors"
+                        className="inline-flex h-7 items-center gap-1 rounded-lg border border-brand-800 bg-brand-800 px-2 text-[9px] font-semibold uppercase tracking-widest text-white hover:bg-emerald-600 transition-colors"
                         aria-label={`Download ${report.service}`}
                       >
                         <Download size={11} />
@@ -385,13 +385,13 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
             allResults.map((res, idx) => (
               <div
                 key={`${res.reportId}-${res.code}-${idx}`}
-                className="text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 border-l-blue-400"
+                className="text-xs font-medium p-2.5 bg-slate-50 rounded-lg border border-slate-100 border-l-4 border-l-emerald-400"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <span className="text-slate-700">{res.parameter}</span>
                     {res.code && (
-                      <span className="ml-1.5 px-1.5 py-0.5 rounded-md border border-blue-100 bg-blue-50 text-[10px] font-medium uppercase tracking-wider text-blue-700">
+                      <span className="ml-1.5 px-1.5 py-0.5 rounded-md border border-emerald-100 bg-emerald-50 text-[10px] font-medium uppercase tracking-wider text-emerald-700">
                         {res.code}
                       </span>
                     )}
@@ -414,7 +414,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                         : res.flag === 'High'
                           ? 'text-amber-700'
                           : res.flag === 'Low'
-                            ? 'text-blue-700'
+                            ? 'text-emerald-700'
                             : 'text-slate-700'
                     }`}
                   >
@@ -452,7 +452,7 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
       />
 
       {graphCode && (
-        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-brand-800/60 backdrop-blur-sm animate-in fade-in duration-300">
           <div className="bg-white w-full sm:max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -501,10 +501,10 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
                     <Line
                       type="monotone"
                       dataKey="value"
-                      stroke="#0ea5e9"
+                      stroke="#00634c"
                       strokeWidth={2}
-                      dot={{ r: 3, fill: '#0ea5e9', strokeWidth: 2, stroke: '#fff' }}
-                      activeDot={{ r: 5, fill: '#0ea5e9', strokeWidth: 2, stroke: '#fff' }}
+                      dot={{ r: 3, fill: '#00634c', strokeWidth: 2, stroke: '#fff' }}
+                      activeDot={{ r: 5, fill: '#00634c', strokeWidth: 2, stroke: '#fff' }}
                     />
                   </RechartsLineChart>
                 </ResponsiveContainer>
@@ -517,13 +517,13 @@ const LabRadReportsModule: React.FC<LabRadReportsModuleProps> = ({ patient, case
 
             <div className="px-4 sm:px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between gap-3 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <div className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-full bg-sky-500" />
+                <div className="w-2.5 h-2.5 rounded-full bg-teal-500" />
                 <span className="text-[10px] font-medium text-slate-500 uppercase tracking-widest">Result Value</span>
               </div>
               <button
                 type="button"
                 onClick={() => setGraphCode(null)}
-                className="inline-flex h-9 items-center justify-center px-4 rounded-xl bg-slate-800 text-[9px] font-semibold uppercase tracking-widest text-white hover:bg-slate-900 transition-all"
+                className="inline-flex h-9 items-center justify-center px-4 rounded-xl bg-brand-800 text-[9px] font-semibold uppercase tracking-widest text-white hover:bg-emerald-600 transition-all"
               >
                 Close
               </button>

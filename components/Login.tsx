@@ -53,7 +53,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
       const result = await sapAuthService.login(username, password);
 
       if (!result.success) {
-        setErrorMessage(result.error || 'Authentication failed. Please verify your SAP credentials.');
+        setErrorMessage(result.error || 'Authentication failed. Please verify your credentials.');
         setLoading(false);
         return;
       }
@@ -65,7 +65,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         setView('2fa');
         setLoading(false);
       } else {
-        setSuccessMessage('SAP Basic Authentication verified. Access granted.');
+        setSuccessMessage('Authentication verified. Access granted.');
         // onLogin triggers App.tsx handleLogin which calls physicianProfileService.fetchProfile()
         // using session.username (the raw SAP ID). Do NOT call fetchProfile here to avoid duplicates.
         setTimeout(() => {
@@ -74,7 +74,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
         }, 500);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'An unexpected error occurred during SAP login.';
+      const msg = err instanceof Error ? err.message : 'An unexpected error occurred during login.';
       setErrorMessage(msg);
       setLoading(false);
     }
@@ -112,7 +112,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-white font-sans">
       {/* Left Side: Visual Section */}
-      <div className="w-full md:w-1/2 lg:w-3/5 h-[30vh] md:h-auto relative flex-shrink-0 bg-slate-900">
+      <div className="w-full md:w-1/2 lg:w-3/5 h-[30vh] md:h-auto relative flex-shrink-0 bg-brand-800">
         <img
           src="https://etimg.etb2bimg.com/photo/98429796.cms"
           className="absolute inset-0 w-full h-full object-cover opacity-90"
@@ -130,23 +130,23 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
           {/* Brand Header */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 bg-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/20">
+              <div className="w-11 h-11 bg-emerald-600 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/20">
                 <ShieldCheck size={26} className="text-white" />
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-slate-900 tracking-tight uppercase">Physician Portal</h1>
-                <p className="text-[11px] font-semibold text-blue-600 uppercase tracking-widest">Clinical Care Network</p>
+                <p className="text-[11px] font-semibold text-emerald-600 uppercase tracking-widest">Clinical Care Network</p>
               </div>
             </div>
 
             <div className="space-y-1.5">
               <h2 className="text-3xl md:text-4xl font-bold text-slate-900 leading-tight tracking-tight uppercase">
                 {view === 'login' ? (
-                  <span className="text-blue-600">Sign In</span>
+                  <span className="text-emerald-600">Sign In</span>
                 ) : view === '2fa' ? (
-                  <>Two-Step <span className="text-blue-600">Verification</span>.</>
+                  <>Two-Step <span className="text-emerald-600">Verification</span>.</>
                 ) : (
-                  <>Account <span className="text-blue-600">Recovery</span>.</>
+                  <>Account <span className="text-emerald-600">Recovery</span>.</>
                 )}
               </h2>
               <p className="text-slate-500 text-sm leading-relaxed">
@@ -186,18 +186,18 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             <form className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300" onSubmit={handleVerify2FA}>
               <div className="space-y-4">
                 <div className="group">
-                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">
+                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
                     SMS Verification Code
                   </label>
                   <div className="relative">
-                    <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={20} />
+                    <Smartphone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={20} />
                     <input
                       type="text"
                       required
                       maxLength={6}
                       value={verificationCode}
                       onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
-                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all font-bold text-slate-900 placeholder:text-slate-300 tracking-[0.4em] text-center text-lg"
+                      className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 transition-all font-bold text-slate-900 placeholder:text-slate-300 tracking-[0.4em] text-center text-lg"
                       placeholder="••••••"
                       autoFocus
                     />
@@ -211,7 +211,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               <button
                 type="submit"
                 disabled={loading || verificationCode.length < 6}
-                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-blue-600 transform transition-all active:scale-[0.98] shadow-lg shadow-slate-900/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
+                className="w-full bg-brand-800 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-emerald-600 transform transition-all active:scale-[0.98] shadow-lg shadow-slate-900/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -237,7 +237,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 </button>
                 <button
                   type="button"
-                  className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-wider cursor-pointer"
+                  className="text-[11px] font-semibold text-emerald-600 hover:text-emerald-700 transition-colors uppercase tracking-wider cursor-pointer"
                   onClick={() => {
                     setVerificationCode('123456');
                   }}
@@ -251,17 +251,17 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
             <form className="space-y-5" onSubmit={handleSapLogin}>
               <div className="space-y-4">
                 <div className="group">
-                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">
+                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
                     SAP Username / User ID
                   </label>
                   <div className="relative">
-                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={18} />
                     <input
                       type="text"
                       required
                       value={username}
                       onChange={(e) => { setUsername(e.target.value); setErrorMessage(null); }}
-                      className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
+                      className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
                       placeholder="e.g. PHYSICIAN_USER"
                       autoComplete="username"
                       autoFocus
@@ -270,17 +270,17 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                 </div>
 
                 <div className="group">
-                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">
+                  <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
                     SAP Password
                   </label>
                   <div className="relative">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={18} />
                     <input
                       type={showPassword ? 'text' : 'password'}
                       required
                       value={password}
                       onChange={(e) => { setPassword(e.target.value); setErrorMessage(null); }}
-                      className="w-full pl-12 pr-12 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
+                      className="w-full pl-12 pr-12 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
                       placeholder="••••••••••••"
                       autoComplete="current-password"
                     />
@@ -303,7 +303,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                     type="checkbox"
                     checked={require2FA}
                     onChange={(e) => setRequire2FA(e.target.checked)}
-                    className="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 accent-blue-600"
+                    className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 accent-emerald-600"
                   />
                   <span className="text-[11px]">Require 2FA SMS Step</span>
                 </label>
@@ -321,7 +321,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-slate-900 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-blue-600 transform transition-all active:scale-[0.98] shadow-xl shadow-slate-900/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
+                className="w-full bg-brand-800 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-emerald-600 transform transition-all active:scale-[0.98] shadow-xl shadow-slate-900/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
               >
                 {loading ? (
                   <>
@@ -342,7 +342,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   type="button"
                   onClick={handleDemoLogin}
                   disabled={loading}
-                  className="text-[11px] font-semibold text-slate-500 hover:text-blue-600 transition-colors uppercase tracking-wider py-1 inline-flex items-center gap-1.5 cursor-pointer"
+                  className="text-[11px] font-semibold text-slate-500 hover:text-emerald-600 transition-colors uppercase tracking-wider py-1 inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Or continue with Demo Mode (Offline Testing)</span>
                   <ArrowRight size={12} />
@@ -355,17 +355,17 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
               {!resetSent ? (
                 <form className="space-y-6" onSubmit={handleResetPassword}>
                   <div className="group">
-                    <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-blue-600 transition-colors">
+                    <label className="block text-[10px] font-semibold text-slate-400 uppercase tracking-[0.2em] mb-2 ml-1 group-focus-within:text-emerald-600 transition-colors">
                       Registered Email / SAP ID
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors" size={18} />
+                      <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-emerald-600 transition-colors" size={18} />
                       <input
                         type="email"
                         required
                         value={resetEmail}
                         onChange={(e) => setResetEmail(e.target.value)}
-                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
+                        className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-600 transition-all font-semibold text-slate-900 placeholder:text-slate-300 text-sm"
                         placeholder="doctor@hospital.org"
                         autoFocus
                       />
@@ -375,7 +375,7 @@ const Login: React.FC<LoginProps> = ({ onLogin }) => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full bg-blue-600 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-blue-700 transform transition-all active:scale-[0.98] shadow-lg shadow-blue-500/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
+                    className="w-full bg-brand-800 text-white py-4 rounded-2xl font-semibold uppercase tracking-[0.2em] hover:bg-emerald-600 transform transition-all active:scale-[0.98] shadow-lg shadow-slate-900/10 disabled:opacity-60 flex items-center justify-center gap-3 text-sm cursor-pointer"
                   >
                     {loading ? (
                       <>

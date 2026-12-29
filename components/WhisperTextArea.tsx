@@ -118,7 +118,7 @@ const WhisperTextArea: React.FC<WhisperTextAreaProps> = ({
         className={`${className} ${whisper.isRecording ? 'ring-2 ring-rose-300/60' : ''}`}
       />
       {whisper.liveHint && (
-        <p className="text-[10px] font-medium text-indigo-600 bg-indigo-50 border border-indigo-100 rounded-lg px-2.5 py-1.5">
+        <p className="text-[10px] font-medium text-emerald-600 bg-emerald-50 border border-emerald-100 rounded-lg px-2.5 py-1.5">
           {whisper.liveHint}
         </p>
       )}

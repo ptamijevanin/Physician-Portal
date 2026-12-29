@@ -111,7 +111,7 @@ const getStatusClassName = (status: string): string => {
     normalizedStatus.includes('planned') ||
     normalizedStatus.includes('in queue')
   ) {
-    return 'bg-blue-50 text-blue-600 border-blue-100';
+    return 'bg-emerald-50 text-emerald-600 border-emerald-100';
   }
   if (normalizedStatus.includes('pending') || normalizedStatus.includes('waiting')) {
     return 'bg-amber-50 text-amber-600 border-amber-100';
@@ -422,7 +422,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
             className="transition-all duration-1000"
           />
           <circle 
-            cx={size/2} cy={size/2} r={radius} fill="none" stroke="#2563eb" 
+            cx={size/2} cy={size/2} r={radius} fill="none" stroke="#00634c" 
             strokeWidth={strokeWidth} strokeDasharray={`${upcomingPerc} ${circumference}`} 
             strokeDashoffset={-attendedPerc}
             className="transition-all duration-1000"
@@ -568,13 +568,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                       <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 text-[9px] font-medium">{apt.patientId}</span>
                     </td>
                     <td className="px-6 py-3">
-                      <div className="font-normal text-slate-800 text-sm whitespace-nowrap group-hover:text-blue-600 transition-colors">{apt.patientName}</div>
+                      <div className="font-normal text-slate-800 text-sm whitespace-nowrap group-hover:text-emerald-600 transition-colors">{apt.patientName}</div>
                     </td>
                     <td className="px-6 py-3">
                       <span className="text-[10px] text-slate-500 font-medium">{apt.patientDob}</span>
                     </td>
                     <td className="px-6 py-3">
-                      <span className="text-[10px] text-blue-500/70 font-medium">{apt.patientGender}</span>
+                      <span className="text-[10px] text-emerald-500/70 font-medium">{apt.patientGender}</span>
                     </td>
                     <td className="px-6 py-3 text-center">
                       {ageLabel && <span className="text-[10px] text-slate-600 font-medium">{ageLabel}</span>}
@@ -618,11 +618,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                   <div className="text-[11px] font-medium text-slate-600">{apt.time}</div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="font-normal text-slate-800 text-sm group-hover:text-blue-600 transition-colors whitespace-nowrap">{apt.patientName}</div>
+                  <div className="font-normal text-slate-800 text-sm group-hover:text-emerald-600 transition-colors whitespace-nowrap">{apt.patientName}</div>
                   <div className="flex items-center gap-2 text-[10px] font-medium text-slate-400 uppercase tracking-wider">
                      <span className="bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 text-[9px]">{apt.patientId}</span>
                      <span className="text-slate-600">{calculateAge(apt.patientDob)} yrs</span>
-                     <span className="text-blue-500/70">{apt.patientGender}</span>
+                     <span className="text-emerald-500/70">{apt.patientGender}</span>
                      <span className="text-[9px] lowercase opacity-50">({apt.patientDob})</span>
                   </div>
                 </div>
@@ -630,12 +630,12 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
               <div className="flex items-center gap-4">
                 <span className={`px-3 py-0.5 rounded-md text-[8px] font-medium uppercase tracking-widest border ${
                   apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
-                  apt.status === 'confirmed' ? 'bg-blue-50 text-blue-600 border-blue-100' : 
+                  apt.status === 'confirmed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 
                   'bg-slate-50 text-slate-400 border-slate-100'
                 }`}>
                   {apt.status === 'completed' ? 'Attended' : apt.status}
                 </span>
-                {activeTab !== 'noshow' && activeTab !== 'today' && <ChevronRight className="text-slate-300 group-hover:text-blue-600 transition-colors" size={14} />}
+                {activeTab !== 'noshow' && activeTab !== 'today' && <ChevronRight className="text-slate-300 group-hover:text-emerald-600 transition-colors" size={14} />}
               </div>
             </div>
           ))
@@ -664,24 +664,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
         {sorted.map((apt, i) => (
           <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`relative flex gap-3 sm:gap-6 group ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default' : 'cursor-pointer'}`}>
              <div className="w-14 sm:w-20 text-right pt-1 shrink-0">
-                <span className="text-[10px] font-semibold text-blue-500 uppercase tracking-widest">{apt.time}</span>
+                <span className="text-[10px] font-semibold text-emerald-500 uppercase tracking-widest">{apt.time}</span>
              </div>
              <div className="flex flex-col items-center">
-                <div className={`w-3 h-3 rounded-full border-2 border-white shadow-sm z-10 transition-transform group-hover:scale-125 ${apt.status === 'completed' ? 'bg-emerald-500' : isPast(apt.time) ? 'bg-rose-500' : 'bg-blue-600'}`}></div>
+                <div className={`w-3 h-3 rounded-full border-2 border-white shadow-sm z-10 transition-transform group-hover:scale-125 ${apt.status === 'completed' ? 'bg-emerald-500' : isPast(apt.time) ? 'bg-rose-500' : 'bg-emerald-600'}`}></div>
                 {i !== sorted.length - 1 && <div className="w-px h-full bg-slate-100 -mt-1"></div>}
              </div>
              <div className="flex-1 pb-6">
-                <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm group-hover:border-blue-200 transition-all">
+                <div className="bg-white p-4 rounded-xl border border-slate-100 shadow-sm group-hover:border-emerald-200 transition-all">
                     <div className="flex justify-between items-start">
                         <div>
-                            <h4 className="font-semibold text-slate-800 text-base group-hover:text-blue-600 transition-colors">{apt.patientName}</h4>
+                            <h4 className="font-semibold text-slate-800 text-base group-hover:text-emerald-600 transition-colors">{apt.patientName}</h4>
                             <div className="flex items-center gap-3 text-[9px] font-medium text-slate-400 uppercase tracking-widest mt-1">
                                 <span>MRN: {apt.patientId}</span>
                                 <span className="text-slate-600 font-bold">{calculateAge(apt.patientDob)} yrs</span>
-                                <span className="text-blue-500">{apt.patientGender}</span>
+                                <span className="text-emerald-500">{apt.patientGender}</span>
                             </div>
                         </div>
-                        <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : isPast(apt.time) ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
+                        <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : isPast(apt.time) ? 'bg-rose-50 text-rose-600 border-rose-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
                             {apt.status}
                         </span>
                     </div>
@@ -696,20 +696,20 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
   const renderDetailView = (data: any[]) => (
     <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
       {data.length > 0 ? data.map(apt => (
-        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`bg-white p-5 rounded-xl border transition-all group flex flex-col shadow-sm ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default border-slate-200' : 'hover:border-blue-400 cursor-pointer border-slate-200'}`}>
+        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.caseNumber)} className={`bg-white p-5 rounded-xl border transition-all group flex flex-col shadow-sm ${activeTab === 'today' || activeTab === 'noshow' ? 'cursor-default border-slate-200' : 'hover:border-emerald-400 cursor-pointer border-slate-200'}`}>
            <div className="flex justify-between items-start mb-3">
-              <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>{apt.status}</span>
+              <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>{apt.status}</span>
               <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-widest">{apt.patientId}</span>
            </div>
-           <h4 className="font-semibold text-slate-800 text-base tracking-tight mb-1.5 group-hover:text-blue-600 transition-colors">{apt.patientName}</h4>
+           <h4 className="font-semibold text-slate-800 text-base tracking-tight mb-1.5 group-hover:text-emerald-600 transition-colors">{apt.patientName}</h4>
            <div className="space-y-1 mb-4 text-[9px] font-medium uppercase tracking-widest text-slate-400">
              <div>DOB: <span className="text-slate-700">{apt.patientDob}</span></div>
              <div>Age: <span className="text-slate-500">{calculateAge(apt.patientDob)} yrs</span></div>
-             <div>Gender: <span className="text-blue-500">{apt.patientGender || 'Male'}</span></div>
+             <div>Gender: <span className="text-emerald-500">{apt.patientGender || 'Male'}</span></div>
            </div>
            <div className="mt-auto pt-3 border-t border-slate-50">
               <div className="flex items-center gap-2 text-[10px] text-slate-500">
-                 <Clock size={12} className="text-blue-400" />
+                 <Clock size={12} className="text-emerald-400" />
                  <span className="font-semibold uppercase tracking-widest text-[8px]">{apt.time} • TODAY</span>
               </div>
            </div>
@@ -744,7 +744,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
             {formatAgeLabel(item.age) && <> • Age: {formatAgeLabel(item.age)}</>}
           </div>
           <div className="flex items-center gap-2 mt-2 text-xs font-medium text-slate-600">
-            <MapPin size={13} className="text-blue-500 shrink-0" />
+            <MapPin size={13} className="text-emerald-500 shrink-0" />
             <span>{[
               item.ward && `Ward: ${item.ward}`,
               item.room && `Room: ${item.room}`,
@@ -794,16 +794,16 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           onClick={() => { setActiveTab('today'); setDisplayMode('list'); }} 
           className={`text-left p-4 sm:p-6 transition-all duration-200 flex items-center gap-3 sm:gap-4 ${
             activeTab === 'today' 
-              ? 'bg-blue-600 text-white' 
+              ? 'bg-emerald-600 text-white' 
               : 'bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
-          <div className={`p-2 sm:p-2.5 rounded-lg shrink-0 ${activeTab === 'today' ? 'bg-white/20' : 'bg-blue-50 text-blue-600'}`}>
+          <div className={`p-2 sm:p-2.5 rounded-lg shrink-0 ${activeTab === 'today' ? 'bg-white/20' : 'bg-emerald-50 text-emerald-600'}`}>
             <CalendarDays size={18} className="sm:w-5 sm:h-5" />
           </div>
           <div className="min-w-0">
             <div className={`text-lg sm:text-xl font-semibold tracking-tight ${activeTab === 'today' ? 'text-white' : 'text-slate-800'}`}>{stats.upcoming}</div>
-            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'today' ? 'text-blue-100' : 'text-slate-400'}`}>Upcoming Outpatient Appointments</div>
+            <div className={`text-[8px] sm:text-[9px] font-medium uppercase tracking-widest mt-0.5 truncate ${activeTab === 'today' ? 'text-emerald-100' : 'text-slate-400'}`}>Upcoming Outpatient Appointments</div>
           </div>
         </button>
         
@@ -845,7 +845,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
           onClick={() => { setActiveTab('inpatient'); setDisplayMode('list'); }} 
           className={`text-left p-4 sm:p-6 transition-all duration-200 flex items-center gap-3 sm:gap-4 ${
             activeTab === 'inpatient' 
-              ? 'bg-slate-900 text-white' 
+              ? 'bg-brand-800 text-white' 
               : 'bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
@@ -863,7 +863,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
         <div className="px-4 sm:px-6 py-4 border-b border-slate-100 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 bg-slate-50 rounded-lg flex items-center justify-center text-blue-600 border border-slate-100 shrink-0">
+            <div className="w-9 h-9 bg-slate-50 rounded-lg flex items-center justify-center text-emerald-600 border border-slate-100 shrink-0">
               <TrendingUp size={18} />
             </div>
             <div className="min-w-0">
@@ -881,13 +881,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
             <div className="flex bg-slate-50 p-1 rounded-lg border border-slate-100">
                <button 
                  onClick={() => setDisplayMode('calendar')} 
-                 className={`p-1.5 rounded-md transition-all ${displayMode === 'calendar' ? 'bg-white shadow-sm text-blue-600 border border-slate-200' : 'text-slate-400 hover:text-blue-500'}`}
+                 className={`p-1.5 rounded-md transition-all ${displayMode === 'calendar' ? 'bg-white shadow-sm text-emerald-600 border border-slate-200' : 'text-slate-400 hover:text-emerald-500'}`}
                >
                  <LayoutGrid size={14} />
                </button>
                <button 
                  onClick={() => setDisplayMode('list')} 
-                 className={`p-1.5 rounded-md transition-all ${displayMode === 'list' ? 'bg-white shadow-sm text-blue-600 border border-slate-200' : 'text-slate-400 hover:text-blue-500'}`}
+                 className={`p-1.5 rounded-md transition-all ${displayMode === 'list' ? 'bg-white shadow-sm text-emerald-600 border border-slate-200' : 'text-slate-400 hover:text-emerald-500'}`}
                >
                  <List size={14} />
                </button>
@@ -944,7 +944,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                                     event.stopPropagation();
                                     handlePatientClick(item.patientId, item.caseNumber, item);
                                   }}
-                                  className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors text-left"
+                                  className="text-sm font-semibold text-slate-800 group-hover:text-emerald-600 transition-colors text-left"
                                 >
                                   {item.patientName}
                                 </button>
@@ -956,7 +956,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onPatientSelect, selectedInstitut
                           </td>
                           <td className="px-8 py-5">
                               <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
-                                <MapPin size={14} className="text-blue-500" />
+                                <MapPin size={14} className="text-emerald-500" />
                                 <span>{[
                                   item.ward && `Ward: ${item.ward}`,
                                   item.room && `Room: ${item.room}`,

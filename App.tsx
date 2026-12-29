@@ -476,10 +476,10 @@ const App: React.FC = () => {
                   key={p.recordId}
                   type="button"
                   onClick={() => handlePatientSelection(p)}
-                  className="w-full text-left p-4 hover:bg-blue-50/50 active:bg-blue-50 transition-colors"
+                  className="w-full text-left p-4 hover:bg-emerald-50/50 active:bg-emerald-50 transition-colors"
                 >
                   <div className="flex items-start gap-3">
-                    <div className={`p-2 rounded-lg shrink-0 ${p.caseType === 'Inpatient' ? 'bg-orange-50 text-orange-600' : 'bg-blue-50 text-blue-600'}`}>
+                    <div className={`p-2 rounded-lg shrink-0 ${p.caseType === 'Inpatient' ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
                       {p.caseType === 'Inpatient' ? <Bed size={14} /> : <Activity size={14} />}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -492,7 +492,7 @@ const App: React.FC = () => {
                       </div>
                       <div className="flex flex-wrap items-center gap-2 mt-2">
                         <span className="text-[10px] font-bold text-slate-700 font-mono">{p.caseNumber || '—'}</span>
-                        <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded border ${p.caseType === 'Inpatient' ? 'bg-orange-100 text-orange-600 border-orange-200' : 'bg-blue-100 text-blue-600 border-blue-200'}`}>
+                        <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded border ${p.caseType === 'Inpatient' ? 'bg-orange-100 text-orange-600 border-orange-200' : 'bg-emerald-100 text-emerald-600 border-emerald-200'}`}>
                           {p.caseType}
                         </span>
                         {p.status && <span className="text-[9px] text-slate-500">{p.status}</span>}
@@ -534,14 +534,14 @@ const App: React.FC = () => {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {activePatients.map(p => (
-                      <tr key={p.recordId} onClick={() => handlePatientSelection(p)} className="hover:bg-blue-50/50 transition-colors cursor-pointer group">
+                      <tr key={p.recordId} onClick={() => handlePatientSelection(p)} className="hover:bg-emerald-50/50 transition-colors cursor-pointer group">
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
-                            <div className={`p-2 rounded-lg ${p.caseType === 'Inpatient' ? 'bg-orange-50 text-orange-600' : 'bg-blue-50 text-blue-600'}`}>
+                            <div className={`p-2 rounded-lg ${p.caseType === 'Inpatient' ? 'bg-orange-50 text-orange-600' : 'bg-emerald-50 text-emerald-600'}`}>
                               {p.caseType === 'Inpatient' ? <Bed size={14} /> : <Activity size={14} />}
                             </div>
                             <div>
-                              <div className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors">{p.name}</div>
+                              <div className="text-sm font-bold text-slate-800 group-hover:text-emerald-600 transition-colors">{p.name}</div>
                               <div className="text-[9px] text-slate-400 font-semibold uppercase tracking-widest mt-0.5">
                                 ID: {p.id}{p.dob && ` • DOB: ${p.dob}`}{(p.displayAge || p.dob) && ` • ${p.displayAge || `${calculateAge(p.dob)}Y`}`}
                                 {p.visitDateTime && <span className="block mt-1">{p.visitDateTime}</span>}
@@ -559,7 +559,7 @@ const App: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded border ${p.caseType === 'Inpatient' ? 'bg-orange-100 text-orange-600 border-orange-200' : 'bg-blue-100 text-blue-600 border-blue-200'}`}>
+                          <span className={`text-[8px] font-bold uppercase px-2 py-0.5 rounded border ${p.caseType === 'Inpatient' ? 'bg-orange-100 text-orange-600 border-orange-200' : 'bg-emerald-100 text-emerald-600 border-emerald-200'}`}>
                             {p.caseType}
                           </span>
                         </td>
@@ -570,7 +570,7 @@ const App: React.FC = () => {
                           </div>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <button className="p-2 text-slate-300 group-hover:text-blue-600 transition-colors">
+                          <button className="p-2 text-slate-300 group-hover:text-emerald-600 transition-colors">
                             <ChevronRight size={18} />
                           </button>
                         </td>
@@ -656,7 +656,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                 <ArrowLeft size={18} /> Back to Directory
             </button>
             
-            <div className="bg-slate-900 p-16 rounded-[3rem] text-white flex flex-col md:flex-row items-center gap-12 border-b-8 border-slate-800 shadow-2xl relative overflow-hidden">
+            <div className="bg-brand-800 p-16 rounded-[3rem] text-white flex flex-col md:flex-row items-center gap-12 border-b-8 border-slate-800 shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 right-0 p-16 opacity-5 scale-150">
                    <HeartPulse size={120} />
                 </div>
@@ -665,23 +665,23 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                   <h2 className="text-5xl font-semibold tracking-tighter leading-none">{detailedDoctor.name}</h2>
                   <div className="text-orange-400 text-sm font-semibold uppercase tracking-[0.4em] mt-4">{detailedDoctor.specialization} & {detailedDoctor.department} Staff</div>
                   <div className="flex flex-wrap gap-5 mt-10 justify-center md:justify-start">
-                    <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl text-[10px] font-semibold uppercase tracking-widest border border-white/10"><Phone size={16} className="text-blue-400" /> Active Registry</div>
-                    <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl text-[10px] font-semibold uppercase tracking-widest border border-white/10"><Award size={16} className="text-blue-400" /> {detailedDoctor.experience} Years Exp.</div>
+                    <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl text-[10px] font-semibold uppercase tracking-widest border border-white/10"><Phone size={16} className="text-emerald-400" /> Active Registry</div>
+                    <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-3 rounded-2xl text-[10px] font-semibold uppercase tracking-widest border border-white/10"><Award size={16} className="text-emerald-400" /> {detailedDoctor.experience} Years Exp.</div>
                   </div>
                 </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <div className="bg-white p-12 rounded-[3.5rem] border border-slate-200 shadow-xl shadow-slate-200/5">
-                   <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-widest mb-8 flex items-center gap-3"><Award size={24} className="text-blue-600" /> Professional Credentials</h3>
+                   <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-widest mb-8 flex items-center gap-3"><Award size={24} className="text-emerald-600" /> Professional Credentials</h3>
                    <div className="space-y-6">
-                      <div className="flex gap-5 border-l-4 border-blue-100 pl-6">
+                      <div className="flex gap-5 border-l-4 border-emerald-100 pl-6">
                          <div>
                             <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest">Medical Education</span>
                             <p className="text-base font-bold text-slate-700 leading-relaxed mt-1">{detailedDoctor.education}</p>
                          </div>
                       </div>
-                      <div className="flex gap-5 border-l-4 border-blue-100 pl-6">
+                      <div className="flex gap-5 border-l-4 border-emerald-100 pl-6">
                          <div>
                             <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest">Board Registry</span>
                             <p className="text-base font-bold text-slate-700 leading-relaxed mt-1">Certified Consultant in {detailedDoctor.specialization}</p>
@@ -690,7 +690,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                    </div>
                 </div>
                 <div className="bg-white p-12 rounded-[3.5rem] border border-slate-200 shadow-xl shadow-slate-200/5">
-                   <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-widest mb-8 flex items-center gap-3"><Stethoscope size={24} className="text-blue-600" /> Clinical Practice Info</h3>
+                   <h3 className="text-sm font-semibold text-slate-900 uppercase tracking-widest mb-8 flex items-center gap-3"><Stethoscope size={24} className="text-emerald-600" /> Clinical Practice Info</h3>
                    <div className="space-y-6">
                       <div className="p-6 bg-slate-50/50 rounded-3xl border border-slate-100">
                          <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest block mb-2">Primary Focus</span>
@@ -723,7 +723,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                value={search}
                onChange={(e) => setSearch(e.target.value)}
                placeholder="Search by name or specialization..."
-               className="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-blue-50 font-bold text-sm shadow-sm"
+               className="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-2xl focus:outline-none focus:ring-4 focus:ring-emerald-50 font-bold text-sm shadow-sm"
              />
            </div>
            
@@ -732,7 +732,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                <button 
                 key={dept} 
                 onClick={() => setSelectedDept(dept)}
-                className={`px-6 py-2 rounded-xl text-[10px] font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${selectedDept === dept ? 'bg-white text-blue-600 shadow-md' : 'text-slate-400 hover:text-blue-500'}`}
+                className={`px-6 py-2 rounded-xl text-[10px] font-semibold uppercase tracking-widest transition-all whitespace-nowrap ${selectedDept === dept ? 'bg-white text-emerald-600 shadow-md' : 'text-slate-400 hover:text-emerald-500'}`}
                >
                  {dept}
                </button>
@@ -743,7 +743,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
         {filteredDoctors.length > 0 ? filteredDoctors.map(doc => (
-          <div key={doc.id} className="p-6 rounded-3xl border border-slate-200 bg-white hover:border-blue-300 transition-all shadow-sm hover:shadow-md group relative overflow-hidden flex flex-col h-full">
+          <div key={doc.id} className="p-6 rounded-3xl border border-slate-200 bg-white hover:border-emerald-300 transition-all shadow-sm hover:shadow-md group relative overflow-hidden flex flex-col h-full">
             <div className="absolute top-0 right-0 p-6 opacity-5 text-slate-200">
               <HeartPulse size={80} />
             </div>
@@ -755,13 +755,13 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                 alt={doc.name} 
               />
               <h4 className="font-semibold text-slate-800 text-lg tracking-tight leading-tight">{doc.name}</h4>
-              <div className="text-blue-600 text-[9px] font-semibold uppercase tracking-widest mt-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">{doc.specialization}</div>
+              <div className="text-emerald-600 text-[9px] font-semibold uppercase tracking-widest mt-2 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-100">{doc.specialization}</div>
               <div className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest mt-2">{doc.department}</div>
             </div>
             
             <div className="flex-1 space-y-4 bg-slate-50/50 p-5 rounded-2xl border border-slate-100 relative z-10 mb-6">
               <div className="flex items-start gap-3 text-slate-600">
-                <div className="p-2 bg-white rounded-xl shadow-sm flex-shrink-0"><Activity size={14} className="text-blue-600" /></div>
+                <div className="p-2 bg-white rounded-xl shadow-sm flex-shrink-0"><Activity size={14} className="text-emerald-600" /></div>
                 <div className="flex flex-col items-start">
                     <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">Medical Practice</span>
                     <p className="text-[11px] font-medium text-slate-700 text-left line-clamp-3 leading-relaxed mt-1">
@@ -770,7 +770,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
                 </div>
               </div>
               <div className="flex items-center gap-3 text-slate-600">
-                <div className="p-2 bg-white rounded-xl shadow-sm"><BookOpen size={14} className="text-blue-600" /></div>
+                <div className="p-2 bg-white rounded-xl shadow-sm"><BookOpen size={14} className="text-emerald-600" /></div>
                 <div className="flex flex-col items-start"><span className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">Experience</span><span className="text-[11px] font-medium text-slate-800">{doc.experience} Years Practice</span></div>
               </div>
             </div>
@@ -778,7 +778,7 @@ const DoctorsView = ({ doctors }: { doctors: Doctor[] }) => {
             <div className="mt-auto flex justify-center pt-2">
               <button 
                 onClick={() => setDetailedDoctor(doc)}
-                className="w-full bg-slate-800 text-white py-3 rounded-xl text-[9px] font-semibold uppercase tracking-widest hover:bg-blue-600 transition-all flex items-center justify-center gap-2 shadow-sm"
+                className="w-full bg-brand-800 text-white py-3 rounded-xl text-[9px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all flex items-center justify-center gap-2 shadow-sm"
               >
                 View Full Profile <ChevronRight size={12} />
               </button>

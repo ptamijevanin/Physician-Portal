@@ -89,13 +89,13 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
           <div className="flex bg-slate-100 rounded-xl p-1 border border-white shadow-inner">
             <button 
               onClick={() => setActiveView('front')} 
-              className={`px-5 py-2 rounded-lg text-[9px] font-semibold uppercase tracking-widest transition-all ${activeView === 'front' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400'}`}
+              className={`px-5 py-2 rounded-lg text-[9px] font-semibold uppercase tracking-widest transition-all ${activeView === 'front' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400'}`}
             >
               Front View
             </button>
             <button 
               onClick={() => setActiveView('back')} 
-              className={`px-5 py-2 rounded-lg text-[9px] font-semibold uppercase tracking-widest transition-all ${activeView === 'back' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400'}`}
+              className={`px-5 py-2 rounded-lg text-[9px] font-semibold uppercase tracking-widest transition-all ${activeView === 'back' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400'}`}
             >
               Back View
             </button>
@@ -103,7 +103,7 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
           {!readOnly && (
             <button 
               onClick={handleSave}
-              className="bg-slate-900 text-white px-6 py-2.5 rounded-xl font-semibold text-[10px] uppercase tracking-widest hover:bg-slate-800 flex items-center gap-2 shadow-md transition-all active:scale-95"
+              className="bg-brand-800 text-white px-6 py-2.5 rounded-xl font-semibold text-[10px] uppercase tracking-widest hover:bg-emerald-600 flex items-center gap-2 shadow-md transition-all active:scale-95"
             >
               <Save size={16} />
               Save Findings
@@ -127,13 +127,13 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
               <div className="flex flex-col items-center gap-3">
                 <button 
                   onClick={() => setIsAdding(!isAdding)}
-                  className={`px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-lg flex items-center gap-2 border-b-4 ${isAdding ? 'bg-rose-500 text-white border-rose-700 scale-95' : 'bg-blue-600 text-white border-blue-800 hover:bg-blue-700 hover:-translate-y-0.5'}`}
+                  className={`px-8 py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest transition-all shadow-lg flex items-center gap-2 ${isAdding ? 'bg-rose-500 text-white border border-rose-700 scale-95' : 'bg-brand-800 text-white border border-brand-800 hover:bg-emerald-600 hover:-translate-y-0.5'}`}
                 >
                   {isAdding ? <X size={16} /> : <Plus size={16} />}
                   {isAdding ? 'Cancel Adding' : 'Add New Finding'}
                 </button>
                 {isAdding && (
-                  <p className="text-[9px] text-blue-600 font-bold uppercase tracking-widest animate-pulse">
+                  <p className="text-[9px] text-emerald-600 font-bold uppercase tracking-widest animate-pulse">
                     Click on the body to mark a finding
                   </p>
                 )}
@@ -143,7 +143,7 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
 
           <div 
             ref={containerRef}
-            className={`relative w-full max-w-[450px] aspect-[1/2.1] rounded-2xl bg-slate-50/50 border border-slate-100 shadow-inner flex items-center justify-center transition-all ${isAdding ? 'cursor-crosshair ring-4 ring-blue-50 bg-blue-50/20' : draggingId ? 'cursor-grabbing' : 'cursor-default'}`}
+            className={`relative w-full max-w-[450px] aspect-[1/2.1] rounded-2xl bg-slate-50/50 border border-slate-100 shadow-inner flex items-center justify-center transition-all ${isAdding ? 'cursor-crosshair ring-4 ring-emerald-50 bg-emerald-50/20' : draggingId ? 'cursor-grabbing' : 'cursor-default'}`}
             onClick={handleContainerClick}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
@@ -203,14 +203,14 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
                 }}
               >
                 <div className="relative">
-                   <div className="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-40 scale-150"></div>
-                   <div className="w-5 h-5 bg-blue-600 rounded-full border-2 border-white shadow-lg group-hover:scale-125 transition-transform flex items-center justify-center">
+                   <div className="absolute inset-0 bg-emerald-500 rounded-full animate-ping opacity-40 scale-150"></div>
+                   <div className="w-5 h-5 bg-emerald-600 rounded-full border-2 border-white shadow-lg group-hover:scale-125 transition-transform flex items-center justify-center">
                       <MapPin size={10} className="text-white" />
                    </div>
                 </div>
                 
                 {point.notes && (
-                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-slate-900 text-white text-[10px] font-bold px-3 py-2 rounded-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all pointer-events-none shadow-2xl z-50 border border-slate-700 uppercase tracking-widest translate-y-2 group-hover:translate-y-0">
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 bg-brand-800 text-white text-[10px] font-bold px-3 py-2 rounded-xl whitespace-nowrap opacity-0 group-hover:opacity-100 transition-all pointer-events-none shadow-2xl z-50 border border-slate-700 uppercase tracking-widest translate-y-2 group-hover:translate-y-0">
                     {point.notes.length > 30 ? point.notes.substring(0, 30) + '...' : point.notes}
                     <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-slate-900"></div>
                   </div>
@@ -230,7 +230,7 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
                   {points.filter(p => p.view === activeView).length} Marks in this view
                 </p>
               </div>
-              <Activity size={18} className="text-blue-600" />
+              <Activity size={18} className="text-emerald-600" />
             </div>
             
             <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-[700px] custom-scrollbar px-6">
@@ -244,7 +244,7 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
               ) : (
                 points.filter(p => p.view === activeView).map((point) => (
                   <div key={point.id} className="py-4 flex items-center gap-4 group animate-in slide-in-from-right-2 duration-300">
-                    <div className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.5)]"></div>
+                    <div className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.5)]"></div>
                     <input 
                       type="text"
                       readOnly={readOnly}
@@ -277,7 +277,7 @@ const PhysicalExam: React.FC<PhysicalExamProps> = ({ points, onUpdate, readOnly 
 
       {showSavedModal && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 pointer-events-none">
-          <div className="bg-slate-900 text-white px-10 py-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-in fade-in slide-in-from-bottom-6 duration-500">
+          <div className="bg-brand-800 text-white px-10 py-5 rounded-3xl shadow-2xl flex items-center gap-5 animate-in fade-in slide-in-from-bottom-6 duration-500">
             <div className="h-12 w-12 bg-emerald-500 rounded-2xl flex items-center justify-center shadow-lg shadow-emerald-500/30">
               <CheckCircle2 size={28} />
             </div>

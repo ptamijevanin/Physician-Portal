@@ -62,7 +62,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
       case 'Executed':
         return 'bg-emerald-50 text-emerald-700 border-emerald-100';
       case 'Signed':
-        return 'bg-blue-50 text-blue-700 border-blue-100';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-100';
       case 'Saved':
         return 'bg-orange-50 text-orange-700 border-orange-100';
       case 'Cancelled':
@@ -86,7 +86,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900 w-full sm:w-auto"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600 w-full sm:w-auto"
             >
               <Plus size={13} />
               New Order
@@ -166,7 +166,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
                   <button
                     type="button"
                     onClick={() => handleStatusChange(order.id, 'Signed')}
-                    className="px-2 py-0.5 rounded-md border border-blue-200 bg-blue-50 text-[10px] font-medium uppercase tracking-wider text-blue-700 hover:bg-blue-100 transition-colors"
+                    className="px-2 py-0.5 rounded-md border border-emerald-200 bg-emerald-50 text-[10px] font-medium uppercase tracking-wider text-emerald-700 hover:bg-emerald-100 transition-colors"
                   >
                     Sign
                   </button>
@@ -180,7 +180,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
       </div>
 
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -232,7 +232,7 @@ const PhysicianOrders: React.FC<PhysicianOrdersProps> = ({
                     type="button"
                     onClick={() => handleAddOrder('Signed')}
                     disabled={!newOrder.description.trim()}
-                    className="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-800 text-white text-[10px] font-semibold uppercase tracking-widest hover:bg-slate-900 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex-1 sm:flex-none inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-800 text-white text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     Save as Signed
                   </button>

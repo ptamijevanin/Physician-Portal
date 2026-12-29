@@ -128,7 +128,7 @@ const ProgressNotes: React.FC<{
               type="button"
               onClick={handleSaveEntry}
               disabled={!note.trim()}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed w-full sm:w-auto"
             >
               <Save size={13} />
               Save Entry
@@ -192,7 +192,7 @@ const ProgressNotes: React.FC<{
               pass runs when you say &quot;stop&quot; or tap the mic.
             </p>
           )}
-          <div className="flex items-center gap-1.5 text-[10px] font-medium text-blue-600 uppercase tracking-wider shrink-0">
+          <div className="flex items-center gap-1.5 text-[10px] font-medium text-emerald-600 uppercase tracking-wider shrink-0">
             <ShieldCheck size={12} />
             Secure entry
           </div>

@@ -239,7 +239,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
       case 'Critical/Saving': return 'bg-rose-600 text-white border-rose-700 shadow-rose-500/20';
       case 'Urgent': return 'bg-orange-500 text-white border-orange-600 shadow-orange-500/20';
       case 'Late Elective': return 'bg-amber-500 text-white border-amber-600 shadow-amber-500/20';
-      default: return 'bg-slate-900 text-white border-slate-900 shadow-slate-500/20';
+      default: return 'bg-brand-800 text-white border-slate-900 shadow-slate-500/20';
     }
   };
 
@@ -263,7 +263,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600"
               >
                 <Plus size={13} />
                 New Lab / Rad Order
@@ -271,7 +271,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               <button
                 type="button"
                 onClick={() => setShowAdmissionModal(true)}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-800"
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600"
               >
                 <Building2 size={13} />
                 Admission Request
@@ -297,7 +297,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               <button 
                 key={tab}
                 onClick={() => setHistoryTab(tab)}
-                className={`text-[10px] font-medium uppercase tracking-wider pb-1 border-b-2 transition-all whitespace-nowrap shrink-0 ${historyTab === tab ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
+                className={`text-[10px] font-medium uppercase tracking-wider pb-1 border-b-2 transition-all whitespace-nowrap shrink-0 ${historyTab === tab ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
               >
                 {tab}
               </button>
@@ -316,7 +316,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               >
                 <div className="flex gap-3 sm:gap-4 min-w-0 flex-1">
                   <div className={`h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-inner ${
-                    order.type === 'Laboratory' ? 'bg-blue-50 text-blue-600' : 
+                    order.type === 'Laboratory' ? 'bg-emerald-50 text-emerald-600' : 
                     order.type === 'Radiology' ? 'bg-purple-50 text-purple-600' :
                     'bg-emerald-50 text-emerald-600'
                   }`}>
@@ -343,10 +343,10 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                     </div>
                     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 mt-2">
                       <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 uppercase tracking-wider">
-                        <Building2 size={12} className="text-indigo-500 shrink-0" /> {order.type === 'Admission' ? order.admissionDetails?.ward : order.items[0]?.performingOu}
+                        <Building2 size={12} className="text-emerald-500 shrink-0" /> {order.type === 'Admission' ? order.admissionDetails?.ward : order.items[0]?.performingOu}
                       </div>
                       <div className="flex items-center gap-1.5 text-xs font-medium text-slate-500 uppercase tracking-wider">
-                        <Clock size={12} className="text-indigo-500 shrink-0" /> {order.timestamp}
+                        <Clock size={12} className="text-emerald-500 shrink-0" /> {order.timestamp}
                       </div>
                     </div>
                   </div>
@@ -354,9 +354,9 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                 <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4">
                   <span className={`px-2.5 py-1 rounded-md text-[10px] font-medium uppercase tracking-wider ${
                     order.status === 'Executed' ? 'bg-emerald-500 text-white' : 
-                    order.status === 'Signed' ? 'bg-blue-500 text-white' : 
+                    order.status === 'Signed' ? 'bg-emerald-500 text-white' : 
                     order.status === 'Requested' ? 'bg-amber-500 text-white' :
-                    'bg-indigo-500 text-white'
+                    'bg-emerald-500 text-white'
                   }`}>
                     {order.status}
                   </span>
@@ -428,7 +428,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-3xl rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
             <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div>
@@ -445,7 +445,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               <div className="flex bg-slate-100 rounded-2xl p-1.5 border border-slate-200 shadow-inner">
                 <button 
                   onClick={() => setActiveTab('Laboratory')} 
-                  className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'Laboratory' ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === 'Laboratory' ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-slate-600'}`}
                 >
                   <Beaker size={16} /> Laboratory
                 </button>
@@ -479,9 +479,9 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               {selectedItems.length > 0 && (
                 <div className="space-y-2">
                   <label className="text-[9px] font-semibold text-slate-400 uppercase tracking-widest ml-1">Selected Items ({selectedItems.length})</label>
-                  <div className="flex flex-wrap gap-2 p-3 bg-indigo-50/50 rounded-2xl border border-indigo-100">
+                  <div className="flex flex-wrap gap-2 p-3 bg-emerald-50/50 rounded-2xl border border-emerald-100">
                     {selectedItems.map(item => (
-                      <div key={item.code} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-indigo-200 shadow-sm animate-in zoom-in-95">
+                      <div key={item.code} className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-lg border border-emerald-200 shadow-sm animate-in zoom-in-95">
                         <span className="text-[10px] font-bold text-slate-800">{item.description}</span>
                         <button onClick={() => handleToggleItem(item)} className="text-slate-400 hover:text-rose-500">
                           <X size={12} />
@@ -495,16 +495,16 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               {/* Smart Search */}
               <div className="space-y-4">
                 <div className="relative group">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-300 group-focus-within:text-emerald-500 transition-colors" size={18} />
                   <input 
                     type="text" 
                     autoFocus
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={`Search ${activeTab} CPT Codes or Descriptions...`} 
-                    className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-8 focus:ring-indigo-500/5 focus:border-indigo-600 font-bold text-sm transition-all"
+                    className="w-full pl-12 pr-4 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:outline-none focus:ring-8 focus:ring-emerald-500/5 focus:border-emerald-600 font-bold text-sm transition-all"
                   />
-                  {loading ? <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400 animate-spin" size={18} /> : <Zap className="absolute right-4 top-1/2 -translate-y-1/2 text-indigo-400" size={18} />}
+                  {loading ? <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-400 animate-spin" size={18} /> : <Zap className="absolute right-4 top-1/2 -translate-y-1/2 text-emerald-400" size={18} />}
                 </div>
 
                 {/* Search Results or Favorites */}
@@ -520,7 +520,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                       (searchQuery ? results : favoriteCodes).map((item) => {
                         const isSelected = selectedItems.find(i => i.code === item.code);
                         return (
-                          <div key={item.code} className={`p-4 flex items-center justify-between transition-colors group ${isSelected ? 'bg-indigo-50/30' : 'hover:bg-white'}`}>
+                          <div key={item.code} className={`p-4 flex items-center justify-between transition-colors group ${isSelected ? 'bg-emerald-50/30' : 'hover:bg-white'}`}>
                             <div className="flex items-center gap-4">
                               <button 
                                 onClick={() => toggleFavorite(item.code)}
@@ -534,7 +534,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                                   <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">({item.code})</span>
                                 </div>
                                 <div className="flex items-center gap-3 mt-1">
-                                  <span className="text-[8px] font-bold text-indigo-500 uppercase tracking-widest">{item.category}</span>
+                                  <span className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest">{item.category}</span>
                                   <span className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest flex items-center gap-1">
                                     <Building2 size={8} /> {item.ou}
                                   </span>
@@ -545,8 +545,8 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                               onClick={() => handleToggleItem(item)}
                               className={`px-4 py-2 rounded-xl text-[8px] font-bold uppercase tracking-widest transition-all ${
                                 isSelected 
-                                  ? 'bg-indigo-600 text-white shadow-md' 
-                                  : 'bg-white text-slate-600 border border-slate-200 hover:border-indigo-300 hover:text-indigo-600'
+                                  ? 'bg-emerald-600 text-white shadow-md' 
+                                  : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-300 hover:text-emerald-600'
                               }`}
                             >
                               {isSelected ? 'Selected' : 'Select'}
@@ -577,7 +577,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
               <button 
                 onClick={() => handleCreateOrder('Confirmed')}
                 disabled={selectedItems.length === 0}
-                className="bg-indigo-600 text-white px-12 py-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20 disabled:opacity-50"
+                className="bg-brand-800 text-white px-12 py-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-lg shadow-slate-900/10 disabled:opacity-50"
               >
                 Save
               </button>
@@ -588,7 +588,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
 
       {/* Admission Modal */}
       {showAdmissionModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-300">
             <div className="px-8 py-6 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <div>
@@ -615,13 +615,13 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                     <button
                       key={template.id}
                       onClick={() => handleSelectTemplate(template)}
-                      className="flex items-center justify-between p-5 bg-slate-50 border border-slate-200 rounded-2xl hover:bg-white hover:border-indigo-500 hover:shadow-md transition-all group"
+                      className="flex items-center justify-between p-5 bg-slate-50 border border-slate-200 rounded-2xl hover:bg-white hover:border-emerald-500 hover:shadow-md transition-all group"
                     >
                       <div className="text-left">
-                        <div className="text-sm font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">{template.name}</div>
+                        <div className="text-sm font-bold text-slate-900 group-hover:text-emerald-600 transition-colors">{template.name}</div>
                         <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Unit: {template.unit}</div>
                       </div>
-                      <ChevronRight size={20} className="text-slate-300 group-hover:text-indigo-500 transition-all" />
+                      <ChevronRight size={20} className="text-slate-300 group-hover:text-emerald-500 transition-all" />
                     </button>
                   ))}
                 </div>
@@ -634,7 +634,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                       value={admissionData.reason}
                       onChange={(e) => setAdmissionData({...admissionData, reason: e.target.value})}
                       placeholder="e.g., Acute Respiratory Distress"
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-100 font-bold text-sm transition-all"
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-100 font-bold text-sm transition-all"
                     />
                   </div>
 
@@ -644,7 +644,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                       <select 
                         value={admissionData.ward}
                         onChange={(e) => setAdmissionData({...admissionData, ward: e.target.value})}
-                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-100 font-bold text-sm transition-all"
+                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-100 font-bold text-sm transition-all"
                       >
                         <option>General Medicine</option>
                         <option>Cardiology Unit</option>
@@ -677,7 +677,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                       value={admissionData.notes}
                       onChange={(e) => setAdmissionData({...admissionData, notes: e.target.value})}
                       placeholder="Additional instructions for the admitting team..."
-                      className="w-full h-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-indigo-100 font-bold text-sm transition-all resize-none"
+                      className="w-full h-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-100 font-bold text-sm transition-all resize-none"
                     />
                   </div>
                 </>
@@ -706,7 +706,7 @@ const ClinicalOrders: React.FC<ClinicalOrdersProps> = ({
                 <button 
                   onClick={handleCreateAdmissionOrder}
                   disabled={!admissionData.reason}
-                  className="bg-emerald-600 text-white px-12 py-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+                  className="bg-brand-800 text-white px-12 py-2.5 rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-lg shadow-slate-900/10 disabled:opacity-50"
                 >
                   Save
                 </button>

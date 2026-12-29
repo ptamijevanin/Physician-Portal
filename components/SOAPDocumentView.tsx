@@ -48,9 +48,9 @@ const SOAPDocumentView: React.FC<{ content: string }> = ({ content }) => {
           <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ICD-10</h4>
           <div className="space-y-2">
             {data.icdDiagnoses.map((item) => (
-              <div key={item.code} className="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-3">
-                <p className="text-sm font-bold text-indigo-900 font-mono">{item.code}</p>
-                <p className="text-sm font-medium text-indigo-700 mt-1">{item.description}</p>
+              <div key={item.code} className="bg-emerald-50 border border-emerald-100 rounded-xl px-4 py-3">
+                <p className="text-sm font-bold text-emerald-900 font-mono">{item.code}</p>
+                <p className="text-sm font-medium text-emerald-700 mt-1">{item.description}</p>
               </div>
             ))}
           </div>

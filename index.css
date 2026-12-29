@@ -5,16 +5,16 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
   
-  --color-brand-50: #f8fafc;
-  --color-brand-100: #f1f5f9;
-  --color-brand-200: #e2e8f0;
-  --color-brand-300: #cbd5e1;
-  --color-brand-400: #94a3b8;
-  --color-brand-500: #64748b;
-  --color-brand-600: #475569;
-  --color-brand-700: #334155;
-  --color-brand-800: #1e293b;
-  --color-brand-900: #0f172a;
+  --color-brand-50: #f2f8f6;
+  --color-brand-100: #e5f1ed;
+  --color-brand-200: #c7ded7;
+  --color-brand-300: #9fc4b9;
+  --color-brand-400: #65a990;
+  --color-brand-500: #00634c;
+  --color-brand-600: #00543f;
+  --color-brand-700: #004c3c;
+  --color-brand-800: #00382e;
+  --color-brand-900: #00251f;
 }
 
 @layer base {

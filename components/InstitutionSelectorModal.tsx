@@ -44,7 +44,7 @@ const InstitutionSelectorModal: React.FC<InstitutionSelectorModalProps> = ({
       >
         <header className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div className="flex items-start gap-3">
-            <span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><Building2 size={19} /></span>
+            <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700"><Building2 size={19} /></span>
             <div>
               <h2 id="institution-selector-title" className="text-base font-semibold text-slate-900">Select Institution</h2>
               <p className="mt-1 text-xs text-slate-500">Choose the Institution for this session.</p>
@@ -60,7 +60,7 @@ const InstitutionSelectorModal: React.FC<InstitutionSelectorModalProps> = ({
         <div className="max-h-[55vh] space-y-2 overflow-y-auto p-4 sm:p-5">
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-12 text-sm text-slate-500">
-              <Loader2 size={18} className="animate-spin text-blue-600" /> Loading Institution...
+              <Loader2 size={18} className="animate-spin text-emerald-600" /> Loading Institution...
             </div>
           )}
           {!isLoading && error && (
@@ -83,17 +83,17 @@ const InstitutionSelectorModal: React.FC<InstitutionSelectorModalProps> = ({
                 type="button"
                 onClick={() => setChosenId(institution.id)}
                 aria-pressed={isChosen}
-                className={`w-full rounded-xl border p-4 text-left transition-colors ${isChosen ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
+                className={`w-full rounded-xl border p-4 text-left transition-colors ${isChosen ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500' : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'}`}
               >
                 <span className="flex items-start justify-between gap-3">
                   <span className="flex min-w-0 items-start gap-3">
-                    <Building2 size={17} className={`mt-0.5 shrink-0 ${isChosen ? 'text-blue-700' : 'text-slate-400'}`} />
+                    <Building2 size={17} className={`mt-0.5 shrink-0 ${isChosen ? 'text-emerald-700' : 'text-slate-400'}`} />
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold text-slate-900">Institution Name: {institution.name}</span>
                       <span className="mt-1 block text-[11px] text-slate-500">Institution ID: {institution.id}</span>
                     </span>
                   </span>
-                  {isChosen && <Check size={17} className="shrink-0 text-blue-700" />}
+                  {isChosen && <Check size={17} className="shrink-0 text-emerald-700" />}
                 </span>
               </button>
             );
@@ -108,7 +108,7 @@ const InstitutionSelectorModal: React.FC<InstitutionSelectorModalProps> = ({
             type="button"
             disabled={!chosenInstitution || isLoading}
             onClick={() => chosenInstitution && onSelect(chosenInstitution)}
-            className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+            className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
             Use institution
           </button>

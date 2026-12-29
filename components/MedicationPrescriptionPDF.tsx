@@ -72,7 +72,7 @@ const MedicationPrescriptionPDF: React.FC<MedicationPrescriptionPDFProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8 bg-brand-800/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-5xl h-full max-h-[95vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         <div className="px-8 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

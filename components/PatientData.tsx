@@ -861,12 +861,12 @@ const PatientData: React.FC<PatientDataProps> = ({
       <div className="space-y-6">
         <div
           className={`bg-white p-1 rounded-xl border shadow-sm flex items-center gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar -mx-1 px-1 sm:mx-0 sm:px-1 ${
-            isInpatientCase ? 'border-orange-200' : 'border-blue-200'
+            isInpatientCase ? 'border-orange-200' : 'border-emerald-200'
           }`}
         >
           <div
             className={`hidden sm:flex items-center gap-1.5 px-2.5 py-2 rounded-lg shrink-0 mr-0.5 ${
-              isInpatientCase ? 'bg-orange-50 text-orange-700' : 'bg-blue-50 text-blue-700'
+              isInpatientCase ? 'bg-orange-50 text-orange-700' : 'bg-emerald-50 text-emerald-700'
             }`}
             title={isInpatientCase ? 'Inpatient workflow' : 'Outpatient workflow'}
           >
@@ -945,11 +945,11 @@ const PatientData: React.FC<PatientDataProps> = ({
       />
       
       {showXMLView && selectedXML && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full max-w-4xl max-h-[90vh] rounded-3xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="bg-slate-900 px-4 sm:px-8 py-3 sm:py-4 text-white flex justify-between items-center gap-3">
+            <div className="bg-brand-800 px-4 sm:px-8 py-3 sm:py-4 text-white flex justify-between items-center gap-3">
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                <div className="p-2 bg-indigo-600 rounded-lg shrink-0"><FileSearch size={18} /></div>
+                <div className="p-2 bg-emerald-600 rounded-lg shrink-0"><FileSearch size={18} /></div>
                 <h3 className="text-sm sm:text-base font-bold uppercase tracking-tight truncate">Document View: {selectedXML.title}</h3>
               </div>
               <button onClick={() => setShowXMLView(false)} className="p-2 hover:bg-slate-800 rounded-full text-slate-400 transition-colors shrink-0"><X size={20} /></button>
@@ -967,43 +967,43 @@ const PatientData: React.FC<PatientDataProps> = ({
               ) : selectedXML.title === 'GCS Scale' ? (
                 <div className="max-w-3xl mx-auto space-y-10 text-slate-800">
                   <div>
-                    <h2 className="text-2xl font-bold text-sky-700 mb-8">Glasgow Scale:</h2>
+                    <h2 className="text-2xl font-bold text-teal-700 mb-8">Glasgow Scale:</h2>
                     
                     <div className="space-y-6">
-                      <h3 className="text-lg font-bold text-sky-700 border-b border-slate-100 pb-2">Scale information</h3>
+                      <h3 className="text-lg font-bold text-teal-700 border-b border-slate-100 pb-2">Scale information</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 text-base">
                         <div className="font-bold">Scale Name</div>
-                        <div className="text-sky-600">Glasgow Coma Scale</div>
+                        <div className="text-teal-600">Glasgow Coma Scale</div>
                         <div className="font-bold">Date</div>
-                        <div className="text-sky-600">07.11.2025</div>
+                        <div className="text-teal-600">07.11.2025</div>
                         <div className="font-bold">Time Creation</div>
-                        <div className="text-sky-600">08:15:50</div>
+                        <div className="text-teal-600">08:15:50</div>
                         <div className="font-bold">Realized by</div>
-                        <div className="text-sky-600">20000389</div>
+                        <div className="text-teal-600">20000389</div>
                         <div className="font-bold">Realized by (name)</div>
-                        <div className="text-sky-600">Doctor91, Doctor</div>
+                        <div className="text-teal-600">Doctor91, Doctor</div>
                       </div>
                     </div>
 
                     <div className="space-y-6 mt-10">
-                      <h3 className="text-lg font-bold text-sky-700 border-b border-slate-100 pb-2">Glasgow Coma Scale</h3>
+                      <h3 className="text-lg font-bold text-teal-700 border-b border-slate-100 pb-2">Glasgow Coma Scale</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 text-base">
                         <div className="font-bold">Eye Opening Response (E)</div>
-                        <div className="text-sky-600">Spontaneous</div>
+                        <div className="text-teal-600">Spontaneous</div>
                         <div className="font-bold">Verbal Response (V)</div>
-                        <div className="text-sky-600">Confused</div>
+                        <div className="text-teal-600">Confused</div>
                         <div className="font-bold">Motor Response (M)</div>
-                        <div className="text-sky-600">Follow commands</div>
+                        <div className="text-teal-600">Follow commands</div>
                       </div>
                     </div>
 
                     <div className="space-y-6 mt-10">
-                      <h3 className="text-lg font-bold text-sky-700 border-b border-slate-100 pb-2">Scale Result</h3>
+                      <h3 className="text-lg font-bold text-teal-700 border-b border-slate-100 pb-2">Scale Result</h3>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 text-base">
                         <div className="font-bold">Total Score</div>
-                        <div className="text-sky-600 font-bold">14</div>
+                        <div className="text-teal-600 font-bold">14</div>
                         <div className="font-bold">Total Score Description</div>
-                        <div className="text-sky-600">Minor head injury E:4/M:6/V:4</div>
+                        <div className="text-teal-600">Minor head injury E:4/M:6/V:4</div>
                       </div>
                     </div>
                   </div>
@@ -1021,7 +1021,7 @@ const PatientData: React.FC<PatientDataProps> = ({
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest hidden sm:block">Electronic Health Record • Clinical Document Architecture</p>
               <button 
                 onClick={() => setShowXMLView(false)}
-                className="px-8 py-2.5 bg-slate-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-slate-800 transition-all shadow-lg"
+                className="px-8 py-2.5 bg-brand-800 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-emerald-600 transition-all shadow-lg"
               >
                 Close Document
               </button>
@@ -1095,10 +1095,10 @@ const PatientData: React.FC<PatientDataProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[500] flex items-center justify-center bg-brand-800/60 p-4 backdrop-blur-sm"
         >
           <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-2xl">
-            <Loader2 size={22} className="animate-spin text-indigo-600" />
+            <Loader2 size={22} className="animate-spin text-emerald-600" />
             <span className="text-sm font-semibold text-slate-700">Signing...</span>
           </div>
         </div>
@@ -1107,10 +1107,10 @@ const PatientData: React.FC<PatientDataProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-0 z-[500] flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[500] flex items-center justify-center bg-brand-800/60 p-4 backdrop-blur-sm"
         >
           <div className="flex items-center gap-3 rounded-2xl bg-white px-6 py-5 shadow-2xl">
-            <Loader2 size={22} className="animate-spin text-indigo-600" />
+            <Loader2 size={22} className="animate-spin text-emerald-600" />
             <span className="text-sm font-semibold text-slate-700">Loading SOAP document...</span>
           </div>
         </div>
@@ -1224,7 +1224,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({
           <button
             type="button"
             onClick={handleGeneratePatientHistory}
-            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 text-[9px] font-semibold uppercase tracking-widest text-indigo-700 transition-all hover:bg-indigo-100"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 text-[9px] font-semibold uppercase tracking-widest text-emerald-700 transition-all hover:bg-emerald-100"
           >
             <Sparkles size={13} />
             <span className="hidden sm:inline">Patient History</span>
@@ -1234,10 +1234,10 @@ const SummaryView: React.FC<SummaryViewProps> = ({
       />
 
       {historyOpen && (
-        <div className="bg-white rounded-xl border border-indigo-100 shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
-          <div className="px-5 py-3 border-b border-slate-100 bg-indigo-50/50 flex items-center justify-between gap-3">
+        <div className="bg-white rounded-xl border border-emerald-100 shadow-sm overflow-hidden animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="px-5 py-3 border-b border-slate-100 bg-emerald-50/50 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="p-1.5 bg-indigo-100 text-indigo-600 rounded-lg shrink-0">
+              <div className="p-1.5 bg-emerald-100 text-emerald-600 rounded-lg shrink-0">
                 <History size={16} />
               </div>
               <div className="min-w-0">
@@ -1257,12 +1257,12 @@ const SummaryView: React.FC<SummaryViewProps> = ({
           <div className="p-5">
             {historyLoading ? (
               <div className="flex items-center gap-3 text-slate-500 py-8 justify-center">
-                <Loader2 size={20} className="animate-spin text-indigo-600" />
+                <Loader2 size={20} className="animate-spin text-emerald-600" />
                 <span className="text-xs font-semibold uppercase tracking-widest">Reading case episodes...</span>
               </div>
             ) : (
               <div className="space-y-3">
-                <p className="text-[10px] font-medium text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-3 py-2">
+                <p className="text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
                   AI draft for physician review — verify against the full chart before clinical decisions.
                 </p>
                 <pre className="text-sm font-medium text-slate-700 leading-relaxed whitespace-pre-wrap font-sans">
@@ -1278,7 +1278,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({
         {/* Active Diagnoses */}
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
           <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg"><Stethoscope size={18} /></div>
+            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg"><Stethoscope size={18} /></div>
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Active Diagnoses</h4>
           </div>
           <div className="space-y-2">
@@ -1296,7 +1296,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({
               <button
                 type="button"
                 onClick={() => toggleExpanded('diagnoses')}
-                className={`${moreToggleClass} text-blue-600`}
+                className={`${moreToggleClass} text-emerald-600`}
               >
                 {expanded.diagnoses ? 'Show less' : `+${diagnoses.length - SUMMARY_PREVIEW_COUNT} More`}
               </button>
@@ -1359,7 +1359,7 @@ const SummaryView: React.FC<SummaryViewProps> = ({
                 <span className="text-slate-700 truncate flex-1">{o.description}</span>
                 <span className={`ml-2 px-2 py-1 rounded-md text-xs font-medium uppercase tracking-wider ${
                   o.status === 'Executed' ? 'bg-emerald-500 text-white' : 
-                  o.status === 'Signed' ? 'bg-blue-500 text-white' : 
+                  o.status === 'Signed' ? 'bg-emerald-500 text-white' : 
                   'bg-orange-500 text-white'
                 }`}>{o.statusLabel || o.status}</span>
               </div>
@@ -1389,7 +1389,7 @@ const documentActionClass: Record<DocumentActionVariant, string> = {
   neutral:
     'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-800',
   primary:
-    'border-indigo-200 bg-indigo-50 text-indigo-700 hover:border-indigo-600 hover:bg-indigo-600 hover:text-white',
+    'border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-600 hover:bg-emerald-600 hover:text-white',
   warning:
     'border-amber-200 bg-amber-50 text-amber-700 hover:border-amber-500 hover:bg-amber-500 hover:text-white',
   success:
@@ -1502,7 +1502,7 @@ const DocumentStatusBadge: React.FC<{
     : status === 'Signed'
       ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
       : status === 'Reviewed'
-        ? 'border-blue-200 bg-blue-50 text-blue-700'
+        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
         : 'border-amber-200 bg-amber-50 text-amber-700';
 
   return (
@@ -1610,7 +1610,7 @@ const DocumentsModule = ({
           e.stopPropagation();
           toggleVersionedGroup(kind, groupId);
         }}
-        className="inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest text-slate-500 hover:text-indigo-600 transition-colors mt-2"
+        className="inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-widest text-slate-500 hover:text-emerald-600 transition-colors mt-2"
       >
         {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
         {expanded
@@ -1725,7 +1725,7 @@ const DocumentsModule = ({
                   <button
                     type="button"
                     onClick={onCreateSOAP}
-                    className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900"
+                    className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600"
                   >
                     <FilePlus size={13} />
                     <span className="hidden sm:inline">Create SOAP Document</span>

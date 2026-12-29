@@ -436,7 +436,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
     const days = [];
 
     for (let i = 0; i < firstDay; i++) {
-      days.push(<div key={`empty-${i}`} className="h-24 sm:h-32 bg-blue-50/20 border-b border-r border-blue-50"></div>);
+      days.push(<div key={`empty-${i}`} className="h-24 sm:h-32 bg-emerald-50/20 border-b border-r border-emerald-50"></div>);
     }
 
     const realTodayStr = new Date().toISOString().split('T')[0];
@@ -630,27 +630,27 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
   const renderDetailView = () => (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {filteredData.map(apt => (
-        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.date)} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:border-blue-400 transition-all cursor-pointer group flex flex-col">
+        <div key={apt.id} onClick={() => handlePatientClick(apt.patientId, apt.date)} className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:border-emerald-400 transition-all cursor-pointer group flex flex-col">
            <div className="flex justify-between items-start mb-4">
-              <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-blue-50 text-blue-600 border-blue-100'}`}>
+              <span className={`text-[8px] font-semibold px-2 py-0.5 rounded-md uppercase tracking-widest border ${apt.status === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-emerald-50 text-emerald-600 border-emerald-100'}`}>
                 {apt.status === 'completed' ? 'Attended' : 'In Queue'}
               </span>
               <span className="text-[8px] font-semibold text-slate-300 uppercase tracking-widest">{apt.patientId}</span>
            </div>
-           <h4 className="font-semibold text-slate-800 text-base tracking-tight mb-1 group-hover:text-blue-600 transition-colors">{apt.patientName}</h4>
+           <h4 className="font-semibold text-slate-800 text-base tracking-tight mb-1 group-hover:text-emerald-600 transition-colors">{apt.patientName}</h4>
            <div className="text-[9px] text-orange-500 font-semibold uppercase mb-4 tracking-widest flex items-center gap-2">
              <span>Age: {calculateAge(apt.patientDob)} yrs</span>
              <span className="w-1 h-1 rounded-full bg-orange-200"></span>
-             <span className="text-blue-500">{apt.patientGender || 'Male'}</span>
+             <span className="text-emerald-500">{apt.patientGender || 'Male'}</span>
            </div>
            <div className="mt-auto space-y-2">
               <div className="flex items-center gap-2.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-100">
-                 <Clock size={14} className="text-blue-600" />
+                 <Clock size={14} className="text-emerald-600" />
                  <span className="font-semibold uppercase tracking-widest text-[8px] leading-none">{apt.time} • {apt.date}</span>
               </div>
            </div>
            <div className="mt-4 pt-4 border-t border-slate-50 flex justify-end">
-              <div className="text-[8px] font-semibold text-blue-600 uppercase tracking-widest group-hover:translate-x-1 transition-transform flex items-center gap-1">
+              <div className="text-[8px] font-semibold text-emerald-600 uppercase tracking-widest group-hover:translate-x-1 transition-transform flex items-center gap-1">
                  Access Clinical Data <ChevronRight size={12} />
               </div>
            </div>
@@ -695,7 +695,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
             <button
               type="button"
               onClick={openCreateModal}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900 w-full sm:w-auto"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600 w-full sm:w-auto"
             >
               <Plus size={13} />
               Create Appointment
@@ -708,7 +708,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                   type="button"
                   onClick={() => setDisplayMode(mode)}
                   className={`p-2 rounded-lg transition-all ${
-                    displayMode === mode ? 'bg-white text-blue-600 shadow-sm' : 'text-slate-400 hover:text-blue-500'
+                    displayMode === mode ? 'bg-white text-emerald-600 shadow-sm' : 'text-slate-400 hover:text-emerald-500'
                   }`}
                   aria-label={mode === 'calendar' ? 'Calendar view' : 'List view'}
                 >
@@ -773,7 +773,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
           <button
             type="button"
             onClick={openCreateModal}
-            className="md:hidden w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-slate-800 px-5 text-[10px] font-semibold uppercase tracking-widest text-white hover:bg-slate-900 transition-all shadow-md active:scale-95"
+            className="md:hidden w-full inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-800 px-5 text-[10px] font-semibold uppercase tracking-widest text-white hover:bg-emerald-600 transition-all shadow-md active:scale-95"
           >
             <Plus size={14} />
             Create Appointment
@@ -781,7 +781,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
           <button
             type="button"
             onClick={handleJumpToToday}
-            className="w-full sm:w-auto text-[10px] font-semibold text-white bg-slate-800 px-5 sm:px-8 py-2.5 sm:py-3 rounded-xl hover:bg-slate-900 transition-all uppercase tracking-widest shadow-md active:scale-95"
+            className="w-full sm:w-auto text-[10px] font-semibold text-white bg-brand-800 px-5 sm:px-8 py-2.5 sm:py-3 rounded-xl hover:bg-emerald-600 transition-all uppercase tracking-widest shadow-md active:scale-95"
           >
             Jump to Today
           </button>
@@ -789,11 +789,11 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
       </div>
 
       {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
+                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg shrink-0">
                   <CalendarIcon size={16} />
                 </div>
                 <div className="min-w-0">
@@ -821,7 +821,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                 <select
                   value={newAppointment.patientId}
                   onChange={(e) => setNewAppointment({ ...newAppointment, patientId: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
                 >
                   <option value="">Select patient...</option>
                   {MOCK_PATIENTS.map((patient) => (
@@ -846,7 +846,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                         time: getFirstAvailableSlot(date, blockedPeriods),
                       });
                     }}
-                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
                   />
                 </div>
                 <div className="space-y-2">
@@ -854,7 +854,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                   <select
                     value={newAppointment.time}
                     onChange={(e) => setNewAppointment({ ...newAppointment, time: e.target.value })}
-                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
                   >
                     {TIME_SLOTS.map((slot) => {
                       const blocked = isTimeBlocked(newAppointment.date, slot, blockedPeriods);
@@ -878,7 +878,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                 <select
                   value={newAppointment.type}
                   onChange={(e) => setNewAppointment({ ...newAppointment, type: e.target.value })}
-                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 transition-all"
+                  className="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 transition-all"
                 >
                   {APPOINTMENT_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -919,7 +919,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
                     !newAppointment.time ||
                     appointmentTimeBlocked
                   }
-                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-800 text-white text-[10px] font-semibold uppercase tracking-widest hover:bg-slate-900 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-brand-800 text-white text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Create Appointment
                 </button>
@@ -930,7 +930,7 @@ const AgendaView: React.FC<AgendaViewProps> = ({ onPatientSelect, selectedInstit
       )}
 
       {showBlockModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">

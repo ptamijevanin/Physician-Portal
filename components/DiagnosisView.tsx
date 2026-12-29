@@ -157,9 +157,9 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
       case 'Pre-Operative':
         return 'bg-amber-50 text-amber-700 border-amber-100';
       case 'Post-Operative':
-        return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-100';
       default:
-        return 'bg-blue-50 text-blue-700 border-blue-100';
+        return 'bg-emerald-50 text-emerald-700 border-emerald-100';
     }
   };
 
@@ -173,7 +173,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
             <button
               type="button"
               onClick={openAddModal}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-slate-900 w-full sm:w-auto"
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-brand-800 px-4 text-[9px] font-semibold uppercase tracking-widest text-white transition-all hover:bg-emerald-600 w-full sm:w-auto"
             >
               <Plus size={13} />
               Add Diagnosis
@@ -184,7 +184,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
       <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 text-blue-600 rounded-lg">
+            <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
               <Stethoscope size={18} />
             </div>
             <h4 className="text-xs font-semibold text-slate-500 uppercase tracking-widest">Diagnostic Log</h4>
@@ -245,7 +245,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
       </div>
 
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
+        <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-300">
           <div className="bg-white w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] sm:max-h-[90vh] animate-in slide-in-from-bottom-4 sm:zoom-in-95 duration-300">
             <div className="px-4 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50/50 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
@@ -259,7 +259,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
                     <ArrowLeft size={18} />
                   </button>
                 )}
-                <div className="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
+                <div className="p-2 bg-emerald-50 text-emerald-600 rounded-lg shrink-0">
                   <Stethoscope size={16} />
                 </div>
                 <div className="min-w-0">
@@ -298,9 +298,9 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
                           value={query}
                           onChange={(e) => setQuery(e.target.value)}
                           placeholder="Diagnosis or ICD code..."
-                          className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-sm font-medium text-slate-800 transition-all"
+                          className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-800 transition-all"
                         />
-                        {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
+                        {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-emerald-500" />}
                       </div>
                     </div>
                     <DiagnosisSearchResults
@@ -342,9 +342,9 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Diagnosis or ICD code..."
-                        className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 text-sm font-medium text-slate-800 transition-all"
+                        className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 text-sm font-medium text-slate-800 transition-all"
                       />
-                      {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
+                      {isDiagnosisSearchLoading && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-emerald-500" />}
                     </div>
                   </div>
                   <DiagnosisSearchResults
@@ -394,7 +394,7 @@ const DiagnosisView: React.FC<DiagnosisViewProps> = ({
                 <button
                   type="button"
                   onClick={saveDiagnosis}
-                  className="md:hidden inline-flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-slate-900 transition-all"
+                  className="md:hidden inline-flex items-center gap-2 px-4 py-2 bg-brand-800 text-white rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all"
                 >
                   <Check size={14} />
                   Save
@@ -461,7 +461,7 @@ const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
                   onClick={() => onSelect(res)}
                   className={`w-full text-left p-2.5 rounded-lg border transition-all ${
                     isSelected
-                      ? 'bg-white border-blue-200 shadow-sm ring-1 ring-blue-100'
+                      ? 'bg-white border-emerald-200 shadow-sm ring-1 ring-emerald-100'
                       : 'bg-white border-slate-100 hover:border-slate-200'
                   }`}
                 >
@@ -477,7 +477,7 @@ const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
                     </div>
                     <span
                       className={`shrink-0 px-2 py-0.5 rounded-md text-[10px] font-medium uppercase tracking-wider ${
-                        isSelected ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-500'
+                        isSelected ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
                       }`}
                     >
                       {isSelected ? 'Selected' : 'Select'}
@@ -502,7 +502,7 @@ const DiagnosisSearchResults: React.FC<DiagnosisSearchResultsProps> = ({
               <button
                 type="button"
                 onClick={() => setVisibleCount((count) => Math.min(count + MAX_VISIBLE_DIAGNOSIS_RESULTS, results.length))}
-                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 transition-colors hover:border-blue-200 hover:text-blue-700"
+                className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-[10px] font-semibold text-slate-600 transition-colors hover:border-emerald-200 hover:text-emerald-700"
               >
                 Load more diagnoses
               </button>
@@ -580,7 +580,7 @@ const DiagnosisReviewPanel: React.FC<DiagnosisReviewPanelProps> = ({
             onClick={() => onToggleMarker(m)}
             className={`px-2.5 py-1.5 rounded-lg text-[10px] font-semibold uppercase tracking-widest transition-all border ${
               selectedMarkers?.includes(m)
-                ? 'bg-blue-600 text-white border-blue-600'
+                ? 'bg-emerald-600 text-white border-emerald-600'
                 : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
             }`}
           >
@@ -594,7 +594,7 @@ const DiagnosisReviewPanel: React.FC<DiagnosisReviewPanelProps> = ({
     <button
       type="button"
       onClick={onSave}
-      className="hidden md:flex w-full items-center justify-center gap-2 py-3 bg-slate-800 text-white rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-slate-900 transition-all"
+      className="hidden md:flex w-full items-center justify-center gap-2 py-3 bg-brand-800 text-white rounded-xl text-[10px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all"
     >
       <Check size={14} />
       Save Diagnosis

@@ -104,7 +104,7 @@ class SapAuthService {
         this.currentSession = JSON.parse(stored);
       }
     } catch (e) {
-      console.warn('Failed to restore SAP session from storage', e);
+      console.warn('Failed to restore session from storage', e);
       this.currentSession = null;
     }
   }
@@ -155,10 +155,10 @@ class SapAuthService {
   public async login(username: string, password: string): Promise<SapLoginResult> {
     const trimmedUsername = username.trim();
     if (!trimmedUsername) {
-      return { success: false, error: 'Please enter your SAP Username.' };
+      return { success: false, error: 'Please enter your Username.' };
     }
     if (!password) {
-      return { success: false, error: 'Please enter your SAP Password.' };
+      return { success: false, error: 'Please enter your Password.' };
     }
 
     const endpoint = getEffectiveODataEndpoint();
@@ -195,7 +195,7 @@ class SapAuthService {
         return {
           success: false,
           statusCode: 401,
-          error: 'Authentication failed: Invalid SAP username or password.',
+          error: 'Authentication failed: Invalid username or password.',
         };
       }
 
@@ -205,7 +205,7 @@ class SapAuthService {
         return {
           success: false,
           statusCode: 403,
-          error: 'Access Forbidden (403): Your SAP account lacks authorization for this CDS service or is locked.',
+          error: 'Access Forbidden (403): Your account lacks authorization for this CDS service or is locked.',
         };
       }
 
@@ -237,7 +237,7 @@ class SapAuthService {
         return {
           success: false,
           statusCode: 401,
-          error: 'Authentication failed: Invalid SAP username or password (SAP returned logon error page).',
+          error: 'Authentication failed: Invalid username or password (System returned logon error page).',
         };
       }
 
@@ -266,7 +266,7 @@ class SapAuthService {
           return {
             success: false,
             statusCode: 401,
-            error: 'Authentication failed: Invalid SAP credentials.',
+            error: 'Authentication failed: Invalid credentials.',
           };
         }
         responseData = bodyText;
@@ -393,7 +393,7 @@ class SapAuthService {
 
   public async refreshCsrfToken(path = ''): Promise<string> {
     const session = this.getSession();
-    if (!session) throw new Error('Your SAP session has expired. Please sign in again.');
+    if (!session) throw new Error('Your session has expired. Please sign in again.');
 
     const response = await this.fetchOData(path, {
       method: 'GET',

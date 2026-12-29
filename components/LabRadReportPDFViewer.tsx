@@ -52,10 +52,10 @@ const LabRadReportPDFViewer: React.FC<LabRadReportPDFViewerProps> = ({
   if (!isOpen || !report) return null;
 
   const iconClass =
-    report.type === 'Laboratory' ? 'bg-blue-50 text-blue-600' : 'bg-indigo-50 text-indigo-600';
+    report.type === 'Laboratory' ? 'bg-emerald-50 text-emerald-600' : 'bg-emerald-50 text-emerald-600';
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-300">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8 bg-brand-800/60 backdrop-blur-sm animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-5xl h-full max-h-[95vh] rounded-3xl shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
         <div className="px-8 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -84,7 +84,7 @@ const LabRadReportPDFViewer: React.FC<LabRadReportPDFViewerProps> = ({
         <div className="flex-1 bg-slate-100 min-h-0">
           {isGenerating || !pdfUrl ? (
             <div className="h-full flex flex-col items-center justify-center gap-3 text-slate-500">
-              <Loader2 size={28} className="animate-spin text-indigo-600" />
+              <Loader2 size={28} className="animate-spin text-emerald-600" />
               <p className="text-xs font-semibold uppercase tracking-widest">Loading document PDF...</p>
             </div>
           ) : (

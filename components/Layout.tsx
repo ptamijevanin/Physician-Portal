@@ -173,10 +173,10 @@ const Layout: React.FC<LayoutProps> = ({
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
-      <aside className={`bg-slate-900 text-slate-400 transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-20'} overflow-y-auto hidden md:flex flex-col border-r border-slate-200`}>
+      <aside className={`bg-brand-800 text-slate-400 transition-all duration-300 flex-shrink-0 ${isSidebarOpen ? 'w-64' : 'w-20'} overflow-y-auto hidden md:flex flex-col border-r border-slate-200`}>
         <div className="p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-             <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-500/20">
+             <div className="w-9 h-9 bg-emerald-600 rounded-xl flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
                 <Stethoscope size={20} />
              </div>
              <h1 className={`font-bold text-xl tracking-tight text-white ${!isSidebarOpen && 'hidden'}`}>Physician Portal</h1>
@@ -190,8 +190,8 @@ const Layout: React.FC<LayoutProps> = ({
               onClick={() => setView(item.id)}
               className={`w-full flex items-center gap-4 px-4 py-2.5 rounded-xl transition-all duration-200 ${
                 activeView === item.id 
-                  ? 'bg-blue-600 text-white shadow-md font-semibold' 
-                  : 'hover:bg-slate-800 hover:text-white'
+                  ? 'bg-emerald-600 text-white shadow-md font-semibold' 
+                  : 'hover:bg-brand-700 hover:text-white'
               }`}
             >
               <item.icon size={18} className={activeView === item.id ? 'text-white' : 'text-slate-500'} />
@@ -201,7 +201,7 @@ const Layout: React.FC<LayoutProps> = ({
         </nav>
         
         <div className="mt-auto p-4 border-t border-slate-800">
-          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition-all duration-200">
+          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="w-full flex items-center gap-4 px-4 py-2.5 rounded-xl hover:bg-brand-700 hover:text-white transition-all duration-200">
             <Menu size={18} />
             {isSidebarOpen && <span className="text-sm font-medium">Collapse Sidebar</span>}
           </button>
@@ -236,13 +236,13 @@ const Layout: React.FC<LayoutProps> = ({
                 onChange={(e) => { setSearchQuery(e.target.value); setShowSearchResults(true); }}
                 onFocus={() => setShowSearchResults(true)}
                 placeholder="Find a patient..." 
-                className="w-full min-w-0 pl-10 pr-3 py-2 bg-slate-100/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 transition-all border border-transparent focus:bg-white focus:border-blue-100"
+                className="w-full min-w-0 pl-10 pr-3 py-2 bg-slate-100/50 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 transition-all border border-transparent focus:bg-white focus:border-emerald-100"
               />
               {showSearchResults && filteredPatients.length > 0 && (
                 <div className="absolute top-full left-0 right-0 mt-2 w-full min-w-[16rem] sm:min-w-[20rem] max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2">
                   <div className="max-h-80 overflow-y-auto">
                     {filteredPatients.map(p => (
-                      <button key={p.id} onClick={() => handleSelectPatient(p)} className="w-full text-left p-3 hover:bg-blue-50 flex items-center gap-4 border-b border-slate-50 last:border-0 transition-colors">
+                      <button key={p.id} onClick={() => handleSelectPatient(p)} className="w-full text-left p-3 hover:bg-emerald-50 flex items-center gap-4 border-b border-slate-50 last:border-0 transition-colors">
                         <div>
                           <div className="text-sm font-bold text-slate-900">{p.name}</div>
                           <div className="text-[9px] text-slate-500 uppercase font-semibold tracking-widest mt-0.5">ID: {p.id}</div>
@@ -261,7 +261,7 @@ const Layout: React.FC<LayoutProps> = ({
               onClick={onChangeInstitution}
               title={selectedInstitution?.name || 'Select institution'}
               aria-label={`Change institution${selectedInstitution ? `: ${selectedInstitution.name}` : ''}`}
-              className="flex max-w-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700 sm:max-w-[220px] sm:px-3"
+              className="flex max-w-[42px] items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-slate-600 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 sm:max-w-[220px] sm:px-3"
             >
               <Building2 size={16} className="shrink-0" />
               <span className="hidden truncate text-xs font-medium sm:block">{selectedInstitution?.name || 'Select institution'}</span>
@@ -276,16 +276,16 @@ const Layout: React.FC<LayoutProps> = ({
                 </div>
               </div>
               <button onClick={() => setShowPhysicianInfo(!showPhysicianInfo)} className="focus:outline-none transition-transform active:scale-95 group">
-                <img src="https://picsum.photos/seed/doc/100/100" className="w-9 h-9 rounded-xl border-2 border-white shadow-sm group-hover:border-blue-600 transition-all" alt="Doctor" />
+                <img src="https://picsum.photos/seed/doc/100/100" className="w-9 h-9 rounded-xl border-2 border-white shadow-sm group-hover:border-emerald-600 transition-all" alt="Doctor" />
               </button>
               {showPhysicianInfo && (
                 <div ref={physicianModalRef} className="fixed sm:absolute top-16 sm:top-full right-4 sm:right-0 left-4 sm:left-auto sm:mt-3 w-auto sm:w-72 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-                  <div className="bg-slate-900 p-5 text-white">
+                  <div className="bg-brand-800 p-5 text-white">
                     <div className="flex items-center gap-3">
                        <img src="https://picsum.photos/seed/doc/100/100" className="w-12 h-12 rounded-lg border border-white/20 shadow-md" alt="Dr Profile" />
                         <div>
                           <h3 className="font-bold text-sm leading-tight">{profile.physician?.fullName || currentUser || 'Dr. Sarah Connor'}</h3>
-                          <div className="text-blue-400 text-[8px] font-semibold uppercase tracking-widest mt-1 truncate max-w-[170px]">
+                          <div className="text-emerald-400 text-[8px] font-semibold uppercase tracking-widest mt-1 truncate max-w-[170px]">
                             {profile.specialties[0]?.specialtyName || profile.physician?.title || 'Chief of Cardiology'}
                           </div>
                         </div>
@@ -294,16 +294,16 @@ const Layout: React.FC<LayoutProps> = ({
                   <div className="p-4 space-y-2 bg-white">
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 text-slate-600 group">
-                        <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-blue-50 transition-colors"><Phone size={12} className="text-blue-600" /></div>
+                        <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-emerald-50 transition-colors"><Phone size={12} className="text-emerald-600" /></div>
                         <div className="flex flex-col"><span className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">Ext</span><span className="text-[11px] font-medium text-slate-800">{profile.physician?.extension || profile.physician?.phone || '+1 (555) 902-3412'}</span></div>
                       </div>
                       <div className="flex items-center gap-3 text-slate-600 group">
-                        <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-blue-50 transition-colors"><Mail size={12} className="text-blue-600" /></div>
+                        <div className="p-1.5 bg-slate-50 rounded-lg group-hover:bg-emerald-50 transition-colors"><Mail size={12} className="text-emerald-600" /></div>
                         <div className="flex flex-col"><span className="text-[8px] font-semibold text-slate-400 uppercase tracking-widest">Email</span><span className="text-[11px] font-medium text-slate-800 truncate max-w-[170px]">{profile.physician?.email || 's.connor@physicianportal.md'}</span></div>
                       </div>
                     </div>
                     <div className="pt-2 space-y-2">
-                      <button onClick={() => { setShowPhysicianInfo(false); setView(ViewType.PROFILE); }} className="w-full bg-slate-800 text-white py-2.5 rounded-lg text-[9px] font-semibold uppercase tracking-widest hover:bg-slate-900 transition-all flex items-center justify-center gap-2 shadow-sm">
+                      <button onClick={() => { setShowPhysicianInfo(false); setView(ViewType.PROFILE); }} className="w-full bg-brand-800 text-white py-2.5 rounded-lg text-[9px] font-semibold uppercase tracking-widest hover:bg-emerald-600 transition-all flex items-center justify-center gap-2 shadow-sm">
                         Management Profile <ChevronRight size={10} />
                       </button>
                       <button onClick={onLogout} className="w-full bg-rose-50 text-rose-600 py-2.5 rounded-lg text-[9px] font-semibold uppercase tracking-widest hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center gap-2 border border-rose-100">
@@ -329,7 +329,7 @@ const Layout: React.FC<LayoutProps> = ({
                         className={`inline-flex items-center gap-1 text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${
                           isInpatient
                             ? 'bg-orange-50 text-orange-700 border-orange-200'
-                            : 'bg-blue-50 text-blue-700 border-blue-200'
+                            : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         }`}
                       >
                         {isInpatient ? <Bed size={10} /> : <Activity size={10} />}
@@ -348,7 +348,7 @@ const Layout: React.FC<LayoutProps> = ({
                         onCaseChange={onCaseChange}
                       />
                     ) : (
-                      <span className="text-blue-600 font-bold">Case: {selectedPatient.caseNumber || 'N/A'}</span>
+                      <span className="text-emerald-600 font-bold">Case: {selectedPatient.caseNumber || 'N/A'}</span>
                     )}
                     <span className="w-1 h-1 rounded-full bg-slate-200"></span>
                     <span>{selectedPatient.gender}</span>
@@ -464,7 +464,7 @@ const Layout: React.FC<LayoutProps> = ({
                 className={`rounded-xl border px-3 sm:px-4 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 ${
                   isInpatient
                     ? 'bg-orange-50/60 border-orange-100'
-                    : 'bg-blue-50/60 border-blue-100'
+                    : 'bg-emerald-50/60 border-emerald-100'
                 }`}
               >
                 {isInpatient ? (
@@ -504,29 +504,29 @@ const Layout: React.FC<LayoutProps> = ({
                 ) : (
                   <>
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Clock size={12} className="text-blue-600 shrink-0" />
+                      <Clock size={12} className="text-emerald-600 shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-[8px] font-bold text-blue-500 uppercase tracking-widest">Visit Date</p>
+                        <p className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest">Visit Date</p>
                         <p className="text-[11px] font-semibold text-slate-800">
                           {formatDisplayDateTime(selectedCase.visitDateTime || selectedCase.admissionDate)}
                         </p>
                       </div>
                     </div>
-                    <span className="hidden sm:block w-px h-6 bg-blue-200" />
+                    <span className="hidden sm:block w-px h-6 bg-emerald-200" />
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <Building2 size={12} className="text-blue-600 shrink-0" />
+                      <Building2 size={12} className="text-emerald-600 shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-[8px] font-bold text-blue-500 uppercase tracking-widest">Department / Clinic</p>
+                        <p className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest">Department / Clinic</p>
                         <p className="text-[11px] font-semibold text-slate-800 truncate">{selectedCase.department}</p>
                       </div>
                     </div>
                     {isOutpatient && selectedCase.wardBed && selectedCase.wardBed !== 'Outpatient' && (
                       <>
-                        <span className="hidden sm:block w-px h-6 bg-blue-200" />
+                        <span className="hidden sm:block w-px h-6 bg-emerald-200" />
                         <div className="flex items-center gap-1.5 min-w-0">
-                          <MapPin size={12} className="text-blue-600 shrink-0" />
+                          <MapPin size={12} className="text-emerald-600 shrink-0" />
                           <div className="min-w-0">
-                            <p className="text-[8px] font-bold text-blue-500 uppercase tracking-widest">Location</p>
+                            <p className="text-[8px] font-bold text-emerald-500 uppercase tracking-widest">Location</p>
                             <p className="text-[11px] font-semibold text-slate-800 truncate">{selectedCase.wardBed}</p>
                           </div>
                         </div>
@@ -552,8 +552,8 @@ const Layout: React.FC<LayoutProps> = ({
                 onClick={() => handleNavClick(item.id)}
                 className={`flex flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 transition-all ${
                   activeView === item.id
-                    ? 'bg-blue-50 text-blue-600'
-                    : 'text-slate-500 hover:text-slate-700'
+                    ? 'bg-emerald-50 text-emerald-600'
+                    : 'text-slate-500 hover:bg-emerald-50 hover:text-emerald-700'
                 }`}
               >
                 <item.icon size={18} />
@@ -569,14 +569,14 @@ const Layout: React.FC<LayoutProps> = ({
           <div className="md:hidden fixed inset-0 z-40">
             <button
               type="button"
-              className="absolute inset-0 bg-slate-900/50"
+              className="absolute inset-0 bg-brand-800/50"
               onClick={() => setMobileNavOpen(false)}
               aria-label="Close navigation menu"
             />
-            <aside className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] bg-slate-900 text-slate-300 flex flex-col shadow-2xl animate-in slide-in-from-left duration-200">
+            <aside className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] bg-brand-800 text-slate-300 flex flex-col shadow-2xl animate-in slide-in-from-left duration-200">
               <div className="p-5 flex items-center justify-between border-b border-slate-800">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center text-white shrink-0">
+                  <div className="w-9 h-9 bg-emerald-600 rounded-xl flex items-center justify-center text-white shrink-0">
                     <Stethoscope size={18} />
                   </div>
                   <h1 className="font-bold text-lg text-white truncate">Physician Portal</h1>
@@ -598,8 +598,8 @@ const Layout: React.FC<LayoutProps> = ({
                     onClick={() => handleNavClick(item.id)}
                     className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                       activeView === item.id
-                        ? 'bg-blue-600 text-white font-semibold'
-                        : 'hover:bg-slate-800 hover:text-white'
+                        ? 'bg-emerald-600 text-white font-semibold'
+                          : 'hover:bg-brand-700 hover:text-white'
                     }`}
                   >
                     <item.icon size={18} />

@@ -84,7 +84,7 @@ const CaseHistorySelector: React.FC<CaseHistorySelectorProps> = ({
 
   if (!selectedCase || cases.length <= 1) {
     return (
-      <span className="text-blue-600 font-bold">
+      <span className="text-emerald-600 font-bold">
         Case: {selectedCaseNumber || 'N/A'}
       </span>
     );
@@ -95,7 +95,7 @@ const CaseHistorySelector: React.FC<CaseHistorySelectorProps> = ({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex items-center gap-1.5 text-blue-600 font-bold hover:text-blue-700 transition-colors"
+        className="inline-flex items-center gap-1.5 text-emerald-600 font-bold hover:text-emerald-700 transition-colors"
         aria-expanded={open}
         aria-haspopup="listbox"
       >
@@ -136,7 +136,7 @@ const CaseHistorySelector: React.FC<CaseHistorySelectorProps> = ({
                       setOpen(false);
                     }}
                     className={`w-full text-left px-3 py-2.5 transition-colors ${
-                      isSelected ? 'bg-blue-50' : 'hover:bg-slate-50'
+                      isSelected ? 'bg-emerald-50' : 'hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2 min-w-0">

@@ -109,11 +109,11 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
+    <div className="fixed inset-0 bg-brand-800/60 backdrop-blur-sm z-[200] flex items-center justify-center p-4 animate-in fade-in duration-300">
       <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden">
-        <div className="bg-slate-900 px-6 py-4 text-white flex justify-between items-center">
+        <div className="bg-brand-800 px-6 py-4 text-white flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-indigo-600 rounded-lg">
+            <div className="p-2 bg-emerald-600 rounded-lg">
               <Upload size={18} />
             </div>
             <h3 className="text-base font-bold uppercase tracking-tight">Upload Attachment</h3>
@@ -134,7 +134,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
                 required
               />
             </div>
@@ -147,7 +147,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
                 required
               />
             </div>
@@ -161,7 +161,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 bg-white"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 bg-white"
               required
             >
               {departmentOptions.map((dept) => (
@@ -181,7 +181,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Discharge summary, Lab report..."
-              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-800 placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"
               required
             />
           </div>
@@ -190,8 +190,8 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
               PDF File
             </label>
-            <label className="flex flex-col items-center justify-center gap-3 w-full px-4 py-8 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-indigo-300 transition-all cursor-pointer">
-              <FileText size={28} className="text-indigo-500" />
+            <label className="flex flex-col items-center justify-center gap-3 w-full px-4 py-8 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-emerald-300 transition-all cursor-pointer">
+              <FileText size={28} className="text-emerald-500" />
               <div className="text-center">
                 <p className="text-sm font-semibold text-slate-700">
                   {file ? file.name : 'Click to select a PDF file'}
@@ -226,7 +226,7 @@ const DocumentUploadModal: React.FC<DocumentUploadModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-indigo-600 hover:bg-indigo-700 transition-all shadow-md"
+              className="px-5 py-2.5 rounded-xl text-[10px] font-bold uppercase tracking-widest text-white bg-brand-800 hover:bg-emerald-600 transition-all shadow-md"
             >
               Upload Document
             </button>
